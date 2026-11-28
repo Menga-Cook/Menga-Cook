@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { useRef, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import { CameraIcon } from "@/components/icons";
 import { clearAiSettings, looksLikeApiKey, PROVIDERS, saveAiSettings, useAiSettings, type AiProvider } from "@/lib/ai-key";
 import { recognizeFridge, VisionError, type DetectedItem } from "@/lib/fridge-vision";
@@ -21,8 +21,12 @@ type State =
 export function FridgePhoto() {
   const settings = useAiSettings();
   const router = useRouter();
-  const input = useRef<HTMLInputElement>(null);
+  const cameraInput = useRef<HTMLInputElement>(null);
+  const galleryInput = useRef<HTMLInputElement>(null);
+  const abort = useRef<AbortController | null>(null);
   const [state, setState] = useState<State>({ step: "idle" });
+
+  useEffect(() => () => abort.current?.abort(), []);
 
   if (settings === undefined) return null;
   if (!settings) return <ApiKeyForm />;
@@ -37,14 +41,28 @@ export function FridgePhoto() {
       return;
     }
     setState({ step: "analyzing", previewUrl: prepared.previewUrl });
+    const controller = new AbortController();
+    abort.current = controller;
+    let timedOut = false;
+    const limit = setTimeout(() => {
+      timedOut = true;
+      controller.abort();
+    }, 75_000);
     try {
-      const items = await recognizeFridge(settings, prepared.photo);
+      const items = await recognizeFridge(settings, prepared.photo, controller.signal);
       setState({ step: "review", previewUrl: prepared.previewUrl, rows: items.map((i) => ({ ...i, keep: true })) });
     } catch (error) {
+      if (timedOut) {
+        setState({ step: "idle", error: "L'AI ci sta mettendo troppo. Riprova, magari fotografando un ripiano alla volta." });
+        return;
+      }
+      if (controller.signal.aborted) return; // cancelled by the person: the idle screen is already showing
       setState({
         step: "idle",
         error: error instanceof VisionError ? error.message : "Qualcosa è andato storto. Riprova.",
       });
+    } finally {
+      clearTimeout(limit);
     }
   }
 
@@ -69,18 +87,34 @@ export function FridgePhoto() {
     router.push("/frigo");
   }
 
-  const picker = (
-    <input
-      ref={input}
-      type="file"
-      accept="image/*"
-      className="sr-only"
-      aria-label="Foto del frigo"
-      onChange={(event) => {
-        onFile(event.currentTarget.files?.[0]);
-        event.currentTarget.value = "";
-      }}
-    />
+  const pickers = (
+    <>
+      <input
+        ref={cameraInput}
+        type="file"
+        accept="image/*"
+        capture="environment"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(event) => {
+          onFile(event.currentTarget.files?.[0]);
+          event.currentTarget.value = "";
+        }}
+      />
+      <input
+        ref={galleryInput}
+        type="file"
+        accept="image/*"
+        className="sr-only"
+        tabIndex={-1}
+        aria-hidden="true"
+        onChange={(event) => {
+          onFile(event.currentTarget.files?.[0]);
+          event.currentTarget.value = "";
+        }}
+      />
+    </>
   );
 
   if (state.step === "analyzing") {
@@ -88,9 +122,17 @@ export function FridgePhoto() {
       <div className="flex flex-col gap-3">
         {/* eslint-disable-next-line @next/next/no-img-element -- local data URL preview */}
         <img src={state.previewUrl} alt="La foto scattata" className="max-h-64 w-full rounded-xl object-cover opacity-70" />
-        <p role="status" className="rounded-md border border-line bg-card p-4 text-center text-sm">
-          Guardo cosa c&apos;è nel frigo… di solito servono 10-20 secondi.
-        </p>
+        <Waiting />
+        <button
+          type="button"
+          onClick={() => {
+            abort.current?.abort();
+            setState({ step: "idle" });
+          }}
+          className="h-12 rounded-full border-[1.5px] border-ink font-extrabold"
+        >
+          Annulla
+        </button>
       </div>
     );
   }
@@ -154,10 +196,10 @@ export function FridgePhoto() {
         >
           Aggiungi {chosen} {chosen === 1 ? "prodotto" : "prodotti"} alla dispensa
         </button>
-        <button type="button" onClick={() => input.current?.click()} className="h-11 text-sm font-bold text-brand underline">
+        <button type="button" onClick={() => cameraInput.current?.click()} className="h-11 text-sm font-bold text-brand underline">
           Scatta un&apos;altra foto
         </button>
-        {picker}
+        {pickers}
       </div>
     );
   }
@@ -171,21 +213,42 @@ export function FridgePhoto() {
       )}
       <button
         type="button"
-        onClick={() => input.current?.click()}
+        onClick={() => cameraInput.current?.click()}
         className="flex h-14 items-center justify-center gap-2 rounded-full bg-brand text-lg font-extrabold text-white shadow-[0_3px_0_var(--color-brand-dark)]"
       >
-        <CameraIcon size={22} /> Fotografa il frigo
+        <CameraIcon size={22} /> Scatta la foto
+      </button>
+      <button
+        type="button"
+        onClick={() => galleryInput.current?.click()}
+        className="h-12 rounded-full border-[1.5px] border-ink font-extrabold"
+      >
+        Scegli dalla galleria
       </button>
       <p className="text-xs text-muted">
-        Apri il frigo e scatta una foto ben illuminata: riconosco tutti i prodotti e stimo le scadenze. Puoi anche scegliere una
-        foto dalla galleria.{" "}
+        Apri il frigo e scatta una foto ben illuminata: riconosco tutti i prodotti e stimo le scadenze.{" "}
         Uso {PROVIDERS[settings.provider].label}.{" "}
         <button type="button" onClick={clearAiSettings} className="font-bold underline">
           Cambia AI o chiave
         </button>
       </p>
-      {picker}
+      {pickers}
     </div>
+  );
+}
+
+function Waiting() {
+  const [seconds, setSeconds] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => setSeconds((s) => s + 1), 1000);
+    return () => clearInterval(timer);
+  }, []);
+  return (
+    <p role="status" className="rounded-md border border-line bg-card p-4 text-center text-sm">
+      Guardo cosa c&apos;è nel frigo… <span className="font-bold tabular-nums">{seconds} s</span>
+      <br />
+      <span className="text-muted">Di solito basta meno di un minuto. Se va oltre, ti avviso io.</span>
+    </p>
   );
 }
 
