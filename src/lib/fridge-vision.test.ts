@@ -56,3 +56,15 @@ describe("AI settings", () => {
     expect(GEMINI_SCHEMA.properties.items.items.properties.category.enum).toEqual([...CATEGORIES]);
   });
 });
+
+import { googleMessage } from "./fridge-vision-gemini";
+
+describe("googleMessage", () => {
+  it("pulls the readable message out of Google's JSON error", () => {
+    const raw = 'got status: 429. {"error":{"code":429,"message":"Quota exceeded for metric x, limit: 0","status":"RESOURCE_EXHAUSTED"}}';
+    expect(googleMessage(raw)).toBe("Quota exceeded for metric x, limit: 0");
+  });
+  it("shortens long text", () => {
+    expect(googleMessage("x".repeat(400))).toHaveLength(158);
+  });
+});

@@ -70,7 +70,7 @@ export function parseDetection(text: string): DetectedItem[] {
   return items;
 }
 
-export type VisionErrorCode = "chiave" | "limite" | "rete" | "rifiuto" | "vuoto" | "altro";
+export type VisionErrorCode = "chiave" | "limite" | "rete" | "rifiuto" | "vuoto" | "tempo" | "altro";
 
 export class VisionError extends Error {
   constructor(
@@ -86,7 +86,7 @@ export interface PhotoInput {
   mediaType: "image/jpeg" | "image/png" | "image/webp";
 }
 
-export async function recognizeWithClaude(apiKey: string, photo: PhotoInput): Promise<DetectedItem[]> {
+export async function recognizeWithClaude(apiKey: string, photo: PhotoInput, signal?: AbortSignal): Promise<DetectedItem[]> {
   // Browser use is intentional: the key belongs to the person using the app and stays on their device.
   const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 1 });
 
@@ -106,8 +106,9 @@ export async function recognizeWithClaude(apiKey: string, photo: PhotoInput): Pr
           ],
         },
       ],
-    });
+    }, { signal, timeout: 90_000 });
   } catch (error) {
+    if (signal?.aborted) throw new VisionError("tempo", "Analisi interrotta.");
     if (error instanceof Anthropic.AuthenticationError || error instanceof Anthropic.PermissionDeniedError) {
       throw new VisionError("chiave", "La chiave API non è valida o non è abilitata.");
     }
@@ -149,8 +150,9 @@ export function itemsFromText(text: string): DetectedItem[] {
 export async function recognizeFridge(
   settings: { provider: "gemini" | "claude"; key: string },
   photo: PhotoInput,
+  signal?: AbortSignal,
 ): Promise<DetectedItem[]> {
-  if (settings.provider === "claude") return recognizeWithClaude(settings.key, photo);
+  if (settings.provider === "claude") return recognizeWithClaude(settings.key, photo, signal);
   const { recognizeWithGemini } = await import("./fridge-vision-gemini");
-  return recognizeWithGemini(settings.key, photo);
+  return recognizeWithGemini(settings.key, photo, signal);
 }
