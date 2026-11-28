@@ -1,23 +1,35 @@
 @import "tailwindcss";
 
+/* Stile "trattoria moderna": carta crema, rosso pomodoro, verde basilico. */
 @theme {
-  --color-ground: #fafaf7;
-  --color-card: #ffffff;
-  --color-ink: #1c1b19;
-  --color-muted: #5e5a52;
-  --color-line: #e4e1d8;
-  --color-brand: #1f6b45;
-  --color-brand-dark: #14502f;
-  --color-brand-soft: #e3f1e8;
-  --color-alert: #c2410c;
-  --color-alert-soft: #fff1ea;
-  --color-warn: #7a4b00;
-  --color-warn-soft: #fbebc7;
-  --font-sans: var(--font-dm-sans), system-ui, sans-serif;
-  --font-display: var(--font-bricolage), var(--font-dm-sans), sans-serif;
+  --color-ground: #f7f1e6;
+  --color-card: #fffdf8;
+  --color-ink: #2b2118;
+  --color-muted: #6b5b4b;
+  --color-line: #e6d9c3;
+  --color-line-soft: #efe4d2;
+  --color-brand: #b23a24;
+  --color-brand-dark: #8e2c1a;
+  --color-brand-soft: #f6dcd3;
+  --color-basil: #3f6b3a;
+  --color-basil-dark: #2e5029;
+  --color-basil-soft: #dce8d3;
+  --color-alert: #b23a24;
+  --color-alert-soft: #f6dcd3;
+  --color-warn: #8a6418;
+  --color-warn-soft: #f5e6c4;
+  --font-sans: var(--font-nunito), system-ui, sans-serif;
+  --font-display: var(--font-fraunces), Georgia, serif;
 }
 
 body {
   background: var(--color-ground);
   color: var(--color-ink);
+}
+
+/* Striscia a quadretti in cima, come una tovaglia. */
+.gingham {
+  height: 14px;
+  background: repeating-linear-gradient(90deg, var(--color-brand) 0 14px, transparent 14px 28px);
+  opacity: 0.85;
 }

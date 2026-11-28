@@ -57,3 +57,15 @@ export const TrashIcon = (p: IconProps) => (
 export const BackIcon = (p: IconProps) => (
   <Svg {...p}><path d="m15 18-6-6 6-6" /></Svg>
 );
+export const BowlIcon = (p: IconProps) => (
+  <Svg {...p}><path d="M3 11h18M5 11a7 7 0 0 0 14 0M12 4v3M8 5l1 2M16 5l-1 2" /></Svg>
+);
+export const BookIcon = (p: IconProps) => (
+  <Svg {...p}><path d="M4 19V5a2 2 0 0 1 2-2h12v18H6a2 2 0 0 1-2-2zM8 7h6M8 11h6" /></Svg>
+);
+export const ChefHatIcon = (p: IconProps) => (
+  <Svg {...p}><path d="M6 13h12l-1 8H7zM6 13a4 4 0 0 1 1-7.9A5 5 0 0 1 17 5a4 4 0 0 1 1 8" /></Svg>
+);
+export const ArrowIcon = (p: IconProps) => (
+  <Svg {...p}><path d="M5 12h14M13 6l6 6-6 6" /></Svg>
+);
