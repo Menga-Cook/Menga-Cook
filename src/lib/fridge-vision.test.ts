@@ -32,3 +32,26 @@ describe("parseDetection", () => {
     expect(DETECTION_SCHEMA.properties.items.items.properties.category.enum).toEqual([...CATEGORIES]);
   });
 });
+
+import { looksLikeApiKey, parseSettings } from "./ai-key";
+import { GEMINI_SCHEMA } from "./fridge-vision-gemini";
+
+describe("AI settings", () => {
+  it("reads saved settings and migrates the old Claude key", () => {
+    expect(parseSettings(JSON.stringify({ provider: "gemini", key: "abc" }))).toEqual({ provider: "gemini", key: "abc" });
+    expect(parseSettings(null, "sk-ant-old")).toEqual({ provider: "claude", key: "sk-ant-old" });
+    expect(parseSettings("{rotto", null)).toBeNull();
+    expect(parseSettings(JSON.stringify({ provider: "altro", key: "x" }))).toBeNull();
+  });
+
+  it("checks key shapes per provider", () => {
+    expect(looksLikeApiKey("gemini", "AIzaSyD" + "a".repeat(32))).toBe(true);
+    expect(looksLikeApiKey("gemini", "troppo corta")).toBe(false);
+    expect(looksLikeApiKey("claude", "AIzaSyD" + "a".repeat(32))).toBe(false);
+    expect(looksLikeApiKey("claude", "sk-ant-api03-" + "x".repeat(30))).toBe(true);
+  });
+
+  it("gives Gemini the app's categories too", () => {
+    expect(GEMINI_SCHEMA.properties.items.items.properties.category.enum).toEqual([...CATEGORIES]);
+  });
+});
