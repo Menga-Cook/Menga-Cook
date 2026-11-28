@@ -32,7 +32,7 @@ const EVENT = "menga-cook:ai-key-change";
 
 export function looksLikeApiKey(provider: AiProvider, value: string): boolean {
   const v = value.trim();
-  return provider === "claude" ? /^sk-ant-[A-Za-z0-9_-]{20,}$/.test(v) : /^[A-Za-z0-9_-]{30,}$/.test(v);
+  return provider === "claude" ? /^sk-ant-[A-Za-z0-9_-]{20,}$/.test(v) : /^[A-Za-z0-9._~+/=-]{30,}$/.test(v);
 }
 
 export function parseSettings(raw: string | null, legacyClaudeKey: string | null = null): AiSettings | null {

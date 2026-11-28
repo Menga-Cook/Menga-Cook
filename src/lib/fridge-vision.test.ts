@@ -46,6 +46,7 @@ describe("AI settings", () => {
 
   it("checks key shapes per provider", () => {
     expect(looksLikeApiKey("gemini", "AIzaSyD" + "a".repeat(32))).toBe(true);
+    expect(looksLikeApiKey("gemini", "AQ.Ab8RN6lr2W7ougt93pel3l6u30K7mbO" + "x".repeat(20))).toBe(true);
     expect(looksLikeApiKey("gemini", "troppo corta")).toBe(false);
     expect(looksLikeApiKey("claude", "AIzaSyD" + "a".repeat(32))).toBe(false);
     expect(looksLikeApiKey("claude", "sk-ant-api03-" + "x".repeat(30))).toBe(true);
