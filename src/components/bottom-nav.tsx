@@ -2,13 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { CameraIcon, FridgeIcon, HomeIcon, SchoolIcon, SearchIcon } from "./icons";
+import { BookIcon, BowlIcon, CameraIcon, ChefHatIcon, FridgeIcon } from "./icons";
 
 const TABS = [
-  { href: "/", label: "Oggi", Icon: HomeIcon },
+  { href: "/", label: "Oggi", Icon: BowlIcon },
   { href: "/frigo", label: "Frigo", Icon: FridgeIcon },
-  { href: "/cerca", label: "Cerca", Icon: SearchIcon },
-  { href: "/scuola", label: "Scuola", Icon: SchoolIcon },
+  { href: "/cerca", label: "Ricette", Icon: BookIcon },
+  { href: "/scuola", label: "Scuola", Icon: ChefHatIcon },
 ];
 
 export function BottomNav() {
@@ -24,7 +24,7 @@ export function BottomNav() {
         href={href}
         aria-current={active ? "page" : undefined}
         className={`flex w-16 flex-col items-center gap-0.5 pt-1 text-[11px] ${
-          active ? "font-bold text-brand" : "text-muted"
+          active ? "font-extrabold text-brand" : "text-muted"
         }`}
       >
         <Icon />
@@ -43,7 +43,7 @@ export function BottomNav() {
         <Link
           href="/scansiona"
           aria-label="Scansiona il frigo"
-          className="-mt-6 flex size-14 items-center justify-center rounded-full bg-brand text-white shadow-md"
+          className="-mt-6 flex size-14 items-center justify-center rounded-full bg-brand text-white shadow-[0_3px_0_var(--color-brand-dark)]"
         >
           <CameraIcon size={26} />
         </Link>

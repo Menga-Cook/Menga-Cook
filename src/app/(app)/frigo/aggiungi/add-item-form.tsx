@@ -87,7 +87,7 @@ export function AddItemForm() {
         </p>
       )}
 
-      <button type="submit" className="h-12 rounded-full bg-brand font-bold text-white">
+      <button type="submit" className="h-12 rounded-full bg-brand font-extrabold text-white shadow-[0_3px_0_var(--color-brand-dark)]">
         Salva prodotto
       </button>
     </form>
