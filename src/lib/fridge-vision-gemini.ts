@@ -11,7 +11,7 @@ export const GEMINI_SCHEMA = {
       items: {
         type: "object",
         properties: {
-          name: { type: "string", description: "Nome breve in italiano, es. 'Mozzarella', 'Zucchine'" },
+          name: { type: "string", description: "Nome specifico in italiano, es. 'Guanciale', 'Mozzarella', 'Zucchine'; mai una categoria generica come 'Carne'" },
           category: { type: "string", enum: [...CATEGORIES] },
           location: { type: "string", enum: [...LOCATIONS] },
           quantity: { type: "string", description: "Es. '2', '500 g', '1 bottiglia'; ometti se non si capisce" },

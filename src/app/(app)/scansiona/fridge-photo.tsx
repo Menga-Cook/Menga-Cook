@@ -181,6 +181,9 @@ export function FridgePhoto() {
                       </option>
                     ))}
                   </select>
+                  {row.name.trim().endsWith("?") && (
+                    <span className="rounded-full bg-warn-soft px-2 py-0.5 font-extrabold text-warn">da controllare</span>
+                  )}
                   {row.quantity && <span>{row.quantity}</span>}
                   {row.days_left !== null && <span>· da usare entro {row.days_left} gg</span>}
                 </div>
