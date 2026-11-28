@@ -18,7 +18,7 @@ export const DETECTION_SCHEMA = {
       items: {
         type: "object",
         properties: {
-          name: { type: "string", description: "Nome breve in italiano, es. 'Mozzarella', 'Zucchine'" },
+          name: { type: "string", description: "Nome specifico in italiano, es. 'Guanciale', 'Mozzarella', 'Zucchine'; mai una categoria generica come 'Carne'" },
           category: { type: "string", enum: [...CATEGORIES] },
           location: { type: "string", enum: [...LOCATIONS] },
           quantity: { type: ["string", "null"], description: "Es. '2', '500 g', '1 bottiglia'; null se non si capisce" },
@@ -39,7 +39,10 @@ export const DETECTION_SCHEMA = {
 export const SYSTEM_PROMPT = `Sei l'assistente di Menga Cook, un'app che tiene l'inventario di frigo e dispensa.
 Ricevi la foto di un frigorifero (o di un freezer o di una dispensa) e devi elencare ogni alimento che riconosci.
 - Un elemento per prodotto distinto; se ci sono più pezzi uguali, indicane il numero in "quantity".
-- Usa nomi semplici in italiano, con l'iniziale maiuscola. Se leggi la marca non serve metterla nel nome.
+- Dai il nome specifico del prodotto, mai il nome di una categoria: "Guanciale", "Prosciutto cotto", "Petto di pollo", "Mascarpone", "Tortellini", non "Carne", "Salume", "Latticini" o "Pasta".
+- Usa ogni indizio: forma, colore, confezione, scritte ed etichette leggibili. Se leggi il nome del prodotto sulla confezione, usalo (senza la marca).
+- Se non sei sicuro tra due prodotti, scegli il più probabile e aggiungi " ?" alla fine del nome, es. "Guanciale ?". Così la persona sa che deve controllare.
+- Usa nomi in italiano, con l'iniziale maiuscola.
 - Ignora ciò che non è cibo o bevanda (contenitori vuoti, ripiani, oggetti).
 - Se un prodotto è dentro un contenitore opaco e non si capisce cosa sia, saltalo.
 - "location" è "freezer" se la foto mostra un freezer, "dispensa" per scaffali fuori dal frigo, altrimenti "frigo".
