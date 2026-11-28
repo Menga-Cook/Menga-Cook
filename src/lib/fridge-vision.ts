@@ -86,7 +86,7 @@ export interface PhotoInput {
   mediaType: "image/jpeg" | "image/png" | "image/webp";
 }
 
-export async function recognizeFridge(apiKey: string, photo: PhotoInput): Promise<DetectedItem[]> {
+export async function recognizeWithClaude(apiKey: string, photo: PhotoInput): Promise<DetectedItem[]> {
   // Browser use is intentional: the key belongs to the person using the app and stays on their device.
   const client = new Anthropic({ apiKey, dangerouslyAllowBrowser: true, maxRetries: 1 });
 
@@ -130,6 +130,10 @@ export async function recognizeFridge(apiKey: string, photo: PhotoInput): Promis
     throw new VisionError("altro", "La risposta è stata troncata. Prova a fotografare un ripiano alla volta.");
   }
   const text = response.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
+  return itemsFromText(text);
+}
+
+export function itemsFromText(text: string): DetectedItem[] {
   let items: DetectedItem[];
   try {
     items = parseDetection(text);
@@ -140,4 +144,13 @@ export async function recognizeFridge(apiKey: string, photo: PhotoInput): Promis
     throw new VisionError("vuoto", "Non ho riconosciuto alimenti in questa foto. Prova con più luce o più da vicino.");
   }
   return items;
+}
+
+export async function recognizeFridge(
+  settings: { provider: "gemini" | "claude"; key: string },
+  photo: PhotoInput,
+): Promise<DetectedItem[]> {
+  if (settings.provider === "claude") return recognizeWithClaude(settings.key, photo);
+  const { recognizeWithGemini } = await import("./fridge-vision-gemini");
+  return recognizeWithGemini(settings.key, photo);
 }

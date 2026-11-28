@@ -9,7 +9,7 @@ Questa prima versione contiene le fondamenta e la dispensa:
 - scadenza stimata per categoria quando non la inserisci
 - avviso nella schermata Oggi per i prodotti che scadono entro 2 giorni
 - scansione del codice a barre con la fotocamera: il prodotto viene cercato su [Open Food Facts](https://world.openfoodfacts.org) e la scadenza stimata
-- foto del frigo riconosciuta con l'AI di Anthropic (Claude): elenca tutti i prodotti, li controlli e li aggiungi in un colpo. Serve una chiave API personale, inserita nell'app e salvata solo sul telefono (non c'è un server)
+- foto del frigo riconosciuta con l'AI: elenca tutti i prodotti, li controlli e li aggiungi in un colpo. Si sceglie tra Google Gemini (chiave gratuita da aistudio.google.com, con limiti giornalieri) e Anthropic Claude (a pagamento). La chiave si inserisce nell'app ed è salvata solo sul telefono (non c'è un server)
 - installabile sul telefono (manifest PWA)
 
 Foto del frigo con AI, ricette, ricerca e scuola di cucina hanno già la loro schermata e arrivano nei prossimi passi.
@@ -53,5 +53,5 @@ src/
   lib/pantry.ts         logica scadenze (stime, urgenza, etichette) con test
   lib/pantry-store.ts   salvataggio della dispensa nel browser
   lib/food-lookup.ts    ricerca del codice a barre su Open Food Facts
-  lib/fridge-vision.ts  riconoscimento dei prodotti da una foto con Claude
+  lib/fridge-vision.ts  riconoscimento dei prodotti da una foto (Claude; Gemini in fridge-vision-gemini.ts)
 ```

@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useRef, useState, type FormEvent } from "react";
 import { CameraIcon } from "@/components/icons";
-import { clearApiKey, looksLikeApiKey, saveApiKey, useApiKey } from "@/lib/ai-key";
+import { clearAiSettings, looksLikeApiKey, PROVIDERS, saveAiSettings, useAiSettings, type AiProvider } from "@/lib/ai-key";
 import { recognizeFridge, VisionError, type DetectedItem } from "@/lib/fridge-vision";
 import { addDays, CATEGORIES, CATEGORY_LABELS, isCategory, todayIso, type Category } from "@/lib/pantry";
 import { addPantryItem } from "@/lib/pantry-store";
@@ -19,16 +19,16 @@ type State =
   | { step: "review"; previewUrl: string; rows: Row[] };
 
 export function FridgePhoto() {
-  const apiKey = useApiKey();
+  const settings = useAiSettings();
   const router = useRouter();
   const input = useRef<HTMLInputElement>(null);
   const [state, setState] = useState<State>({ step: "idle" });
 
-  if (apiKey === undefined) return null;
-  if (!apiKey) return <ApiKeyForm />;
+  if (settings === undefined) return null;
+  if (!settings) return <ApiKeyForm />;
 
   async function onFile(file: File | undefined) {
-    if (!file || !apiKey) return;
+    if (!file || !settings) return;
     let prepared;
     try {
       prepared = await preparePhoto(file);
@@ -38,7 +38,7 @@ export function FridgePhoto() {
     }
     setState({ step: "analyzing", previewUrl: prepared.previewUrl });
     try {
-      const items = await recognizeFridge(apiKey, prepared.photo);
+      const items = await recognizeFridge(settings, prepared.photo);
       setState({ step: "review", previewUrl: prepared.previewUrl, rows: items.map((i) => ({ ...i, keep: true })) });
     } catch (error) {
       setState({
@@ -179,8 +179,9 @@ export function FridgePhoto() {
       <p className="text-xs text-muted">
         Apri il frigo e scatta una foto ben illuminata: riconosco tutti i prodotti e stimo le scadenze. Puoi anche scegliere una
         foto dalla galleria.{" "}
-        <button type="button" onClick={clearApiKey} className="font-bold underline">
-          Cambia chiave AI
+        Uso {PROVIDERS[settings.provider].label}.{" "}
+        <button type="button" onClick={clearAiSettings} className="font-bold underline">
+          Cambia AI o chiave
         </button>
       </p>
       {picker}
@@ -189,24 +190,45 @@ export function FridgePhoto() {
 }
 
 function ApiKeyForm() {
+  const [provider, setProvider] = useState<AiProvider>("gemini");
   const [error, setError] = useState<string | null>(null);
+  const info = PROVIDERS[provider];
 
   function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const value = String(new FormData(event.currentTarget).get("key") ?? "");
-    if (!looksLikeApiKey(value)) return setError("La chiave deve iniziare con sk-ant-. Copiala di nuovo dalla console.");
-    saveApiKey(value);
+    if (!looksLikeApiKey(provider, value)) return setError("Questa chiave non sembra giusta. Copiala di nuovo, tutta intera.");
+    saveAiSettings({ provider, key: value });
   }
 
   return (
     <form onSubmit={onSubmit} className="flex flex-col gap-3 rounded-md border border-line bg-card p-4 shadow-[0_2px_0_var(--color-line)]">
       <span className="text-[11px] font-extrabold tracking-[0.2em] text-basil uppercase">Attiva il riconoscimento AI</span>
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 text-sm font-bold">Quale AI vuoi usare?</legend>
+        {(Object.keys(PROVIDERS) as AiProvider[]).map((p) => (
+          <label key={p} className="flex items-center gap-2 text-sm">
+            <input
+              type="radio"
+              name="provider"
+              value={p}
+              checked={provider === p}
+              onChange={() => {
+                setProvider(p);
+                setError(null);
+              }}
+              className="size-4 accent-brand"
+            />
+            {PROVIDERS[p].label}
+          </label>
+        ))}
+      </fieldset>
       <p className="text-sm text-muted">
-        Per riconoscere i prodotti dalla foto serve una chiave API di Anthropic. Creala su{" "}
-        <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer" className="font-bold underline">
-          console.anthropic.com
+        Crea una chiave su{" "}
+        <a href={info.keyUrl} target="_blank" rel="noreferrer" className="font-bold underline">
+          {new URL(info.keyUrl).hostname}
         </a>{" "}
-        e incollala qui. Resta salvata solo su questo telefono; ogni foto costa pochi centesimi sul tuo account.
+        e incollala qui. Resta salvata solo su questo telefono. {info.note}
       </p>
       {error && (
         <p role="alert" className="text-sm text-alert">
@@ -214,10 +236,11 @@ function ApiKeyForm() {
         </p>
       )}
       <input
+        key={provider}
         name="key"
         type="password"
         autoComplete="off"
-        placeholder="sk-ant-…"
+        placeholder={info.keyHint}
         aria-label="Chiave API"
         className="h-12 rounded-xl border border-line bg-ground px-3 text-base"
       />
