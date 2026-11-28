@@ -8,9 +8,10 @@ Questa prima versione contiene le fondamenta e la dispensa:
 - dispensa con frigo, freezer e dispensa, filtri e prodotti ordinati per scadenza
 - scadenza stimata per categoria quando non la inserisci
 - avviso nella schermata Oggi per i prodotti che scadono entro 2 giorni
+- scansione del codice a barre con la fotocamera: il prodotto viene cercato su [Open Food Facts](https://world.openfoodfacts.org) e la scadenza stimata
 - installabile sul telefono (manifest PWA)
 
-Scansione del frigo, ricette, ricerca e scuola di cucina hanno già la loro schermata e arrivano nei prossimi passi.
+Foto del frigo con AI, ricette, ricerca e scuola di cucina hanno già la loro schermata e arrivano nei prossimi passi.
 
 ## Pubblicazione
 
@@ -50,4 +51,5 @@ src/
   components/           barra di navigazione, icone, righe della dispensa
   lib/pantry.ts         logica scadenze (stime, urgenza, etichette) con test
   lib/pantry-store.ts   salvataggio della dispensa nel browser
+  lib/food-lookup.ts    ricerca del codice a barre su Open Food Facts
 ```

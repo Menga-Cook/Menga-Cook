@@ -10,12 +10,19 @@ import {
   isLocation,
   LOCATION_LABELS,
   LOCATIONS,
+  type Category,
 } from "@/lib/pantry";
+
+export interface AddItemDefaults {
+  name?: string;
+  category?: Category;
+  quantity?: string | null;
+}
 
 const field = "h-12 w-full rounded-xl border border-line bg-card px-3 text-base font-normal";
 const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
-export function AddItemForm() {
+export function AddItemForm({ defaults = {} }: { defaults?: AddItemDefaults }) {
   const router = useRouter();
   const [error, setError] = useState<string | null>(null);
 
@@ -44,13 +51,13 @@ export function AddItemForm() {
     <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1.5 text-sm font-bold">
         Prodotto
-        <input name="name" required maxLength={80} placeholder="Es. mozzarella" className={field} />
+        <input name="name" required maxLength={80} placeholder="Es. mozzarella" defaultValue={defaults.name} className={field} />
       </label>
 
       <div className="grid grid-cols-2 gap-3">
         <label className="flex flex-col gap-1.5 text-sm font-bold">
           Categoria
-          <select name="category" defaultValue="altro" className={field}>
+          <select name="category" defaultValue={defaults.category ?? "altro"} className={field}>
             {CATEGORIES.map((c) => (
               <option key={c} value={c}>{CATEGORY_LABELS[c]}</option>
             ))}
@@ -70,7 +77,7 @@ export function AddItemForm() {
         <span>
           Quantità <span className="font-normal text-muted">(facoltativa)</span>
         </span>
-        <input name="quantity" maxLength={40} placeholder="Es. 2 pezzi, 500 g" className={field} />
+        <input name="quantity" maxLength={40} placeholder="Es. 2 pezzi, 500 g" defaultValue={defaults.quantity ?? undefined} className={field} />
       </label>
 
       <label className="flex flex-col gap-1.5 text-sm font-bold">
