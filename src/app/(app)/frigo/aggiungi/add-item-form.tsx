@@ -1,16 +1,47 @@
 "use client";
 
-import { useActionState } from "react";
-import { addItem, type AddItemState } from "../actions";
-import { CATEGORIES, CATEGORY_LABELS, LOCATION_LABELS, LOCATIONS } from "@/lib/pantry";
+import { useRouter } from "next/navigation";
+import { useState, type FormEvent } from "react";
+import { addPantryItem } from "@/lib/pantry-store";
+import {
+  CATEGORIES,
+  CATEGORY_LABELS,
+  isCategory,
+  isLocation,
+  LOCATION_LABELS,
+  LOCATIONS,
+} from "@/lib/pantry";
 
 const field = "h-12 w-full rounded-xl border border-line bg-card px-3 text-base font-normal";
+const ISO_DATE = /^\d{4}-\d{2}-\d{2}$/;
 
 export function AddItemForm() {
-  const [state, action, pending] = useActionState<AddItemState, FormData>(addItem, {});
+  const router = useRouter();
+  const [error, setError] = useState<string | null>(null);
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const name = String(form.get("name") ?? "").trim();
+    const category = form.get("category");
+    const location = form.get("location");
+    const quantity = String(form.get("quantity") ?? "").trim() || null;
+    const expires = String(form.get("expires_on") ?? "").trim();
+
+    if (!name) return setError("Scrivi il nome del prodotto.");
+    if (!isCategory(category) || !isLocation(location)) return setError("Categoria o posizione non valida.");
+    if (expires && !ISO_DATE.test(expires)) return setError("Data di scadenza non valida.");
+
+    try {
+      addPantryItem({ name, category, location, quantity, expires_on: expires || null });
+    } catch (e) {
+      return setError(e instanceof Error ? e.message : "Salvataggio non riuscito.");
+    }
+    router.push("/frigo");
+  }
 
   return (
-    <form action={action} className="flex flex-col gap-4">
+    <form onSubmit={onSubmit} className="flex flex-col gap-4">
       <label className="flex flex-col gap-1.5 text-sm font-bold">
         Prodotto
         <input name="name" required maxLength={80} placeholder="Es. mozzarella" className={field} />
@@ -50,18 +81,14 @@ export function AddItemForm() {
         </span>
       </label>
 
-      {state.error && (
+      {error && (
         <p role="alert" className="rounded-xl bg-alert-soft px-3 py-2 text-sm text-alert">
-          {state.error}
+          {error}
         </p>
       )}
 
-      <button
-        type="submit"
-        disabled={pending}
-        className="h-12 rounded-full bg-brand font-bold text-white disabled:opacity-60"
-      >
-        {pending ? "Salvo…" : "Salva prodotto"}
+      <button type="submit" className="h-12 rounded-full bg-brand font-bold text-white">
+        Salva prodotto
       </button>
     </form>
   );

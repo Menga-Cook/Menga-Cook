@@ -1,21 +1,23 @@
+"use client";
+
 import Link from "next/link";
 import { ChevronIcon, ClockIcon } from "@/components/icons";
-import { SetupNotice } from "@/components/setup-notice";
-import { getPantryItems, getUserEmail } from "@/lib/pantry-data";
+import { usePantry } from "@/lib/pantry-store";
 import { daysUntil, todayIso } from "@/lib/pantry";
-import { isSupabaseConfigured } from "@/lib/supabase/config";
-import { signOut } from "@/app/login/actions";
 
-export default async function OggiPage() {
-  const [items, email] = await Promise.all([getPantryItems(), getUserEmail()]);
+export default function OggiPage() {
+  const items = usePantry();
   const today = todayIso();
-  const soon = items.filter((i) => daysUntil(i.expires_on, today) <= 2);
-  const dateLabel = new Date().toLocaleDateString("it-IT", {
-    weekday: "long",
-    day: "numeric",
-    month: "long",
-    timeZone: "Europe/Rome",
-  });
+  const soon = (items ?? []).filter((i) => daysUntil(i.expires_on, today) <= 2);
+  const dateLabel =
+    items === null
+      ? " "
+      : new Date().toLocaleDateString("it-IT", {
+          weekday: "long",
+          day: "numeric",
+          month: "long",
+          timeZone: "Europe/Rome",
+        });
 
   return (
     <div className="flex flex-col gap-5">
@@ -23,8 +25,6 @@ export default async function OggiPage() {
         <p className="text-sm text-muted first-letter:uppercase">{dateLabel}</p>
         <h1 className="font-display text-3xl font-bold">Cosa cuciniamo oggi?</h1>
       </header>
-
-      {!isSupabaseConfigured && <SetupNotice />}
 
       {soon.length > 0 && (
         <Link
@@ -64,15 +64,6 @@ export default async function OggiPage() {
       >
         Aggiungi un prodotto al frigo
       </Link>
-
-      {email && (
-        <form action={signOut} className="mt-4 text-center text-sm text-muted">
-          Accesso come {email} ·{" "}
-          <button type="submit" className="underline">
-            Esci
-          </button>
-        </form>
-      )}
     </div>
   );
 }

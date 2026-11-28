@@ -4,7 +4,6 @@ Web app di cucina: impara stili diversi con video e lezioni, ricevi proposte di 
 
 Questa prima versione contiene le fondamenta e la dispensa:
 
-- login con link via email (Supabase Auth)
 - navigazione mobile: Oggi, Frigo, Scansiona, Cerca, Scuola
 - dispensa con frigo, freezer e dispensa, filtri e prodotti ordinati per scadenza
 - scadenza stimata per categoria quando non la inserisci
@@ -13,31 +12,26 @@ Questa prima versione contiene le fondamenta e la dispensa:
 
 Scansione del frigo, ricette, ricerca e scuola di cucina hanno già la loro schermata e arrivano nei prossimi passi.
 
+## Pubblicazione
+
+L'app è un sito statico pubblicato con **GitHub Pages**: ogni push su `main` la ricostruisce e la pubblica su https://menga-cook.github.io/Menga-Cook/ (workflow in `.github/workflows/deploy.yml`).
+
+Per attivarla la prima volta: **Settings › Pages › Build and deployment › Source: GitHub Actions**.
+
+I prodotti della dispensa sono salvati nel browser (localStorage): restano sul dispositivo e non si sincronizzano tra telefono e computer. Per account e sincronizzazione servirà un backend.
+
 ## Stack
 
-Next.js 16 (App Router) · React 19 · Tailwind CSS 4 · Supabase (Postgres, Auth) · Vitest
+Next.js 16 (App Router, export statico) · React 19 · Tailwind CSS 4 · Vitest
 
 ## Avvio in locale
 
-1. Crea un progetto gratuito su [supabase.com](https://supabase.com).
-2. In Supabase apri **SQL Editor** ed esegui il file `supabase/migrations/20261128000000_pantry.sql` (oppure `supabase db push` con la CLI).
-3. In **Authentication › URL Configuration** aggiungi `http://localhost:3000/auth/callback` agli URL di redirect.
-4. Copia le variabili d'ambiente e inserisci URL e chiave publishable da **Project Settings › API**:
+```bash
+npm install
+npm run dev
+```
 
-   ```bash
-   cp .env.example .env.local
-   ```
-
-5. Installa e avvia:
-
-   ```bash
-   npm install
-   npm run dev
-   ```
-
-   Apri http://localhost:3000, inserisci la tua email e usa il link che ricevi.
-
-Senza le variabili Supabase l'app si avvia comunque e mostra un avviso al posto dei dati.
+Apri http://localhost:3000.
 
 ## Comandi
 
@@ -52,13 +46,8 @@ Senza le variabili Supabase l'app si avvia comunque e mostra un avviso al posto 
 
 ```
 src/
-  app/
-    (app)/            schermate con barra di navigazione (Oggi, Frigo, Cerca, Scuola, Scansiona)
-    login/            accesso con link via email
-    auth/callback/    ritorno dal link di Supabase
-  components/         barra di navigazione, icone, righe della dispensa
-  lib/pantry.ts       logica scadenze (stime, urgenza, etichette) con test
-  lib/supabase/       client Supabase per server e proxy
-  proxy.ts            rinnova la sessione e protegge le pagine
-supabase/migrations/  schema del database con row level security
+  app/(app)/            schermate con barra di navigazione (Oggi, Frigo, Cerca, Scuola, Scansiona)
+  components/           barra di navigazione, icone, righe della dispensa
+  lib/pantry.ts         logica scadenze (stime, urgenza, etichette) con test
+  lib/pantry-store.ts   salvataggio della dispensa nel browser
 ```
