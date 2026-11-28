@@ -1,0 +1,229 @@
+"use client";
+
+import { useRouter } from "next/navigation";
+import { useRef, useState, type FormEvent } from "react";
+import { CameraIcon } from "@/components/icons";
+import { clearApiKey, looksLikeApiKey, saveApiKey, useApiKey } from "@/lib/ai-key";
+import { recognizeFridge, VisionError, type DetectedItem } from "@/lib/fridge-vision";
+import { addDays, CATEGORIES, CATEGORY_LABELS, isCategory, todayIso, type Category } from "@/lib/pantry";
+import { addPantryItem } from "@/lib/pantry-store";
+import { preparePhoto } from "@/lib/photo";
+
+interface Row extends DetectedItem {
+  keep: boolean;
+}
+
+type State =
+  | { step: "idle"; error?: string }
+  | { step: "analyzing"; previewUrl: string }
+  | { step: "review"; previewUrl: string; rows: Row[] };
+
+export function FridgePhoto() {
+  const apiKey = useApiKey();
+  const router = useRouter();
+  const input = useRef<HTMLInputElement>(null);
+  const [state, setState] = useState<State>({ step: "idle" });
+
+  if (apiKey === undefined) return null;
+  if (!apiKey) return <ApiKeyForm />;
+
+  async function onFile(file: File | undefined) {
+    if (!file || !apiKey) return;
+    let prepared;
+    try {
+      prepared = await preparePhoto(file);
+    } catch {
+      setState({ step: "idle", error: "Non riesco a leggere questa foto. Prova con un'altra." });
+      return;
+    }
+    setState({ step: "analyzing", previewUrl: prepared.previewUrl });
+    try {
+      const items = await recognizeFridge(apiKey, prepared.photo);
+      setState({ step: "review", previewUrl: prepared.previewUrl, rows: items.map((i) => ({ ...i, keep: true })) });
+    } catch (error) {
+      setState({
+        step: "idle",
+        error: error instanceof VisionError ? error.message : "Qualcosa è andato storto. Riprova.",
+      });
+    }
+  }
+
+  function update(index: number, patch: Partial<Row>) {
+    if (state.step !== "review") return;
+    setState({ ...state, rows: state.rows.map((row, i) => (i === index ? { ...row, ...patch } : row)) });
+  }
+
+  function saveAll() {
+    if (state.step !== "review") return;
+    const today = todayIso();
+    for (const row of state.rows) {
+      if (!row.keep || !row.name.trim()) continue;
+      addPantryItem({
+        name: row.name.trim(),
+        category: row.category,
+        location: row.location,
+        quantity: row.quantity,
+        expires_on: row.days_left === null ? null : addDays(today, row.days_left),
+      });
+    }
+    router.push("/frigo");
+  }
+
+  const picker = (
+    <input
+      ref={input}
+      type="file"
+      accept="image/*"
+      className="sr-only"
+      aria-label="Foto del frigo"
+      onChange={(event) => {
+        onFile(event.currentTarget.files?.[0]);
+        event.currentTarget.value = "";
+      }}
+    />
+  );
+
+  if (state.step === "analyzing") {
+    return (
+      <div className="flex flex-col gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element -- local data URL preview */}
+        <img src={state.previewUrl} alt="La foto scattata" className="max-h-64 w-full rounded-xl object-cover opacity-70" />
+        <p role="status" className="rounded-md border border-line bg-card p-4 text-center text-sm">
+          Guardo cosa c&apos;è nel frigo… di solito servono 10-20 secondi.
+        </p>
+      </div>
+    );
+  }
+
+  if (state.step === "review") {
+    const chosen = state.rows.filter((r) => r.keep).length;
+    return (
+      <div className="flex flex-col gap-3">
+        {/* eslint-disable-next-line @next/next/no-img-element -- local data URL preview */}
+        <img src={state.previewUrl} alt="La foto scattata" className="max-h-40 w-full rounded-xl object-cover" />
+        <div role="status" className="rounded-xl bg-basil-soft px-4 py-3 text-sm text-basil-dark">
+          <span className="font-extrabold">Ho trovato {state.rows.length} prodotti.</span> Togli la spunta a quelli sbagliati e
+          correggi i nomi se serve.
+        </div>
+        <ul className="flex flex-col divide-y divide-dashed divide-line rounded-md border border-line bg-card px-3">
+          {state.rows.map((row, index) => (
+            <li key={index} className="flex items-center gap-2 py-2.5">
+              <input
+                type="checkbox"
+                checked={row.keep}
+                onChange={(e) => update(index, { keep: e.currentTarget.checked })}
+                aria-label={`Aggiungi ${row.name}`}
+                className="size-5 accent-brand"
+              />
+              <div className="flex min-w-0 flex-1 flex-col gap-1">
+                <input
+                  value={row.name}
+                  onChange={(e) => update(index, { name: e.currentTarget.value })}
+                  aria-label="Nome"
+                  maxLength={80}
+                  className="h-9 rounded-lg border border-transparent bg-transparent px-1 font-bold focus:border-line"
+                />
+                <div className="flex items-center gap-2 px-1 text-xs text-muted">
+                  <select
+                    value={row.category}
+                    aria-label="Categoria"
+                    onChange={(e) => {
+                      const value = e.currentTarget.value;
+                      if (isCategory(value)) update(index, { category: value as Category });
+                    }}
+                    className="rounded-md border border-line bg-ground px-1 py-0.5"
+                  >
+                    {CATEGORIES.map((c) => (
+                      <option key={c} value={c}>
+                        {CATEGORY_LABELS[c]}
+                      </option>
+                    ))}
+                  </select>
+                  {row.quantity && <span>{row.quantity}</span>}
+                  {row.days_left !== null && <span>· da usare entro {row.days_left} gg</span>}
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+        <button
+          type="button"
+          disabled={chosen === 0}
+          onClick={saveAll}
+          className="flex h-14 items-center justify-center rounded-full bg-brand text-lg font-extrabold text-white shadow-[0_3px_0_var(--color-brand-dark)] disabled:opacity-50"
+        >
+          Aggiungi {chosen} {chosen === 1 ? "prodotto" : "prodotti"} alla dispensa
+        </button>
+        <button type="button" onClick={() => input.current?.click()} className="h-11 text-sm font-bold text-brand underline">
+          Scatta un&apos;altra foto
+        </button>
+        {picker}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex flex-col gap-3">
+      {state.error && (
+        <p role="alert" className="rounded-xl bg-alert-soft px-3 py-2 text-sm text-alert">
+          {state.error}
+        </p>
+      )}
+      <button
+        type="button"
+        onClick={() => input.current?.click()}
+        className="flex h-14 items-center justify-center gap-2 rounded-full bg-brand text-lg font-extrabold text-white shadow-[0_3px_0_var(--color-brand-dark)]"
+      >
+        <CameraIcon size={22} /> Fotografa il frigo
+      </button>
+      <p className="text-xs text-muted">
+        Apri il frigo e scatta una foto ben illuminata: riconosco tutti i prodotti e stimo le scadenze. Puoi anche scegliere una
+        foto dalla galleria.{" "}
+        <button type="button" onClick={clearApiKey} className="font-bold underline">
+          Cambia chiave AI
+        </button>
+      </p>
+      {picker}
+    </div>
+  );
+}
+
+function ApiKeyForm() {
+  const [error, setError] = useState<string | null>(null);
+
+  function onSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    const value = String(new FormData(event.currentTarget).get("key") ?? "");
+    if (!looksLikeApiKey(value)) return setError("La chiave deve iniziare con sk-ant-. Copiala di nuovo dalla console.");
+    saveApiKey(value);
+  }
+
+  return (
+    <form onSubmit={onSubmit} className="flex flex-col gap-3 rounded-md border border-line bg-card p-4 shadow-[0_2px_0_var(--color-line)]">
+      <span className="text-[11px] font-extrabold tracking-[0.2em] text-basil uppercase">Attiva il riconoscimento AI</span>
+      <p className="text-sm text-muted">
+        Per riconoscere i prodotti dalla foto serve una chiave API di Anthropic. Creala su{" "}
+        <a href="https://console.anthropic.com/settings/keys" target="_blank" rel="noreferrer" className="font-bold underline">
+          console.anthropic.com
+        </a>{" "}
+        e incollala qui. Resta salvata solo su questo telefono; ogni foto costa pochi centesimi sul tuo account.
+      </p>
+      {error && (
+        <p role="alert" className="text-sm text-alert">
+          {error}
+        </p>
+      )}
+      <input
+        name="key"
+        type="password"
+        autoComplete="off"
+        placeholder="sk-ant-…"
+        aria-label="Chiave API"
+        className="h-12 rounded-xl border border-line bg-ground px-3 text-base"
+      />
+      <button type="submit" className="h-12 rounded-full bg-ink font-extrabold text-ground">
+        Salva chiave
+      </button>
+    </form>
+  );
+}

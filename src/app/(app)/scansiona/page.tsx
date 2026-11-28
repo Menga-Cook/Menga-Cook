@@ -5,6 +5,7 @@ import { AddItemForm } from "@/app/(app)/frigo/aggiungi/add-item-form";
 import { CameraIcon } from "@/components/icons";
 import { isBarcode, lookupBarcode, type FoundProduct } from "@/lib/food-lookup";
 import { BarcodeScanner } from "./barcode-scanner";
+import { FridgePhoto } from "./fridge-photo";
 
 type State =
   | { step: "idle"; error?: string }
@@ -14,6 +15,7 @@ type State =
   | { step: "unknown"; code: string };
 
 export default function ScansionaPage() {
+  const [mode, setMode] = useState<"foto" | "codice">("foto");
   const [state, setState] = useState<State>({ step: "idle" });
 
   async function handleCode(raw: string) {
@@ -40,10 +42,39 @@ export default function ScansionaPage() {
     <div className="flex flex-col gap-5">
       <header>
         <h1 className="font-display text-[32px] font-bold">Scansiona</h1>
-        <p className="text-sm text-muted">Inquadra il codice a barre della confezione: trovo il prodotto e stimo la scadenza.</p>
+        <p className="text-sm text-muted">
+          {mode === "foto"
+            ? "Una foto del frigo e riconosco tutti i prodotti in un colpo solo."
+            : "Inquadra il codice a barre della confezione: trovo il prodotto e stimo la scadenza."}
+        </p>
       </header>
 
-      {state.step === "idle" && (
+      <div role="tablist" aria-label="Modo di scansione" className="flex gap-1.5 rounded-full bg-line-soft p-1">
+        {(
+          [
+            ["foto", "Foto del frigo"],
+            ["codice", "Codice a barre"],
+          ] as const
+        ).map(([value, label]) => (
+          <button
+            key={value}
+            type="button"
+            role="tab"
+            aria-selected={mode === value}
+            onClick={() => {
+              setMode(value);
+              setState({ step: "idle" });
+            }}
+            className={`h-9 flex-1 rounded-full text-sm ${mode === value ? "bg-card font-extrabold text-ink" : "font-semibold text-muted"}`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {mode === "foto" && <FridgePhoto />}
+
+      {mode === "codice" && state.step === "idle" && (
         <>
           {state.error && (
             <p role="alert" className="rounded-xl bg-alert-soft px-3 py-2 text-sm text-alert">
@@ -55,17 +86,13 @@ export default function ScansionaPage() {
             onClick={() => setState({ step: "scanning" })}
             className="flex h-14 items-center justify-center gap-2 rounded-full bg-brand text-lg font-extrabold text-white shadow-[0_3px_0_var(--color-brand-dark)]"
           >
-            <CameraIcon size={22} /> Apri la fotocamera
+            <CameraIcon size={22} /> Leggi il codice a barre
           </button>
           <ManualEntry onSubmit={onManual} />
-          <p className="rounded-md border border-line bg-card p-4 text-sm text-muted shadow-[0_2px_0_var(--color-line)]">
-            <span className="block text-[11px] font-extrabold tracking-[0.2em] text-basil uppercase">Prossimamente</span>
-            Una foto di tutto il frigo e l&apos;AI riconoscerà i prodotti in un colpo solo.
-          </p>
         </>
       )}
 
-      {state.step === "scanning" && (
+      {mode === "codice" && state.step === "scanning" && (
         <>
           <BarcodeScanner onCode={handleCode} onError={(error) => setState({ step: "idle", error })} />
           <button
@@ -78,13 +105,13 @@ export default function ScansionaPage() {
         </>
       )}
 
-      {state.step === "looking" && (
+      {mode === "codice" && state.step === "looking" && (
         <p role="status" className="rounded-md border border-line bg-card p-5 text-center">
           Cerco il prodotto <span className="font-bold">{state.code}</span>…
         </p>
       )}
 
-      {state.step === "found" && (
+      {mode === "codice" && state.step === "found" && (
         <>
           <div role="status" className="rounded-xl bg-basil-soft px-4 py-3 text-sm text-basil-dark">
             <span className="font-extrabold">Trovato!</span> {state.product.brand ? `${state.product.brand} · ` : ""}
@@ -98,7 +125,7 @@ export default function ScansionaPage() {
         </>
       )}
 
-      {state.step === "unknown" && (
+      {mode === "codice" && state.step === "unknown" && (
         <>
           <div role="status" className="rounded-xl bg-warn-soft px-4 py-3 text-sm text-warn">
             Non conosco il codice <span className="font-bold">{state.code}</span>. Scrivi tu il nome del prodotto.
