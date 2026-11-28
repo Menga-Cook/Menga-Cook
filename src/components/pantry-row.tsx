@@ -1,4 +1,6 @@
-import { removeItem } from "@/app/(app)/frigo/actions";
+"use client";
+
+import { removePantryItem } from "@/lib/pantry-store";
 import { CATEGORY_LABELS, expiryLabel, urgencyOf, type PantryItem } from "@/lib/pantry";
 import { CheckIcon } from "./icons";
 
@@ -25,16 +27,14 @@ export function PantryRow({ item, today }: { item: PantryItem; today: string }) 
         {item.expiry_estimated ? "~" : ""}
         {expiryLabel(item.expires_on, today)}
       </span>
-      <form action={removeItem}>
-        <input type="hidden" name="id" value={item.id} />
-        <button
-          type="submit"
-          aria-label={`Segna ${item.name} come usato`}
-          className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-brand-soft hover:text-brand"
-        >
-          <CheckIcon size={20} />
-        </button>
-      </form>
+      <button
+        type="button"
+        onClick={() => removePantryItem(item.id)}
+        aria-label={`Segna ${item.name} come usato`}
+        className="flex size-11 items-center justify-center rounded-full text-muted hover:bg-brand-soft hover:text-brand"
+      >
+        <CheckIcon size={20} />
+      </button>
     </li>
   );
 }
