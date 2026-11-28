@@ -47,7 +47,7 @@ export function FridgePhoto() {
     const limit = setTimeout(() => {
       timedOut = true;
       controller.abort();
-    }, 75_000);
+    }, 100_000);
     try {
       const items = await recognizeFridge(settings, prepared.photo, controller.signal);
       setState({ step: "review", previewUrl: prepared.previewUrl, rows: items.map((i) => ({ ...i, keep: true })) });
@@ -247,7 +247,7 @@ function Waiting() {
     <p role="status" className="rounded-md border border-line bg-card p-4 text-center text-sm">
       Guardo cosa c&apos;è nel frigo… <span className="font-bold tabular-nums">{seconds} s</span>
       <br />
-      <span className="text-muted">Di solito basta meno di un minuto. Se va oltre, ti avviso io.</span>
+      <span className="text-muted">Di solito bastano pochi secondi. Se ci vuole troppo, ti avviso io.</span>
     </p>
   );
 }
