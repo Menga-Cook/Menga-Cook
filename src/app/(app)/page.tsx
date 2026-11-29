@@ -82,7 +82,7 @@ export default function OggiPage() {
         </span>
         <span className="flex-1">
           <span className="block text-xs opacity-85">Scuola di cucina</span>
-          <span className="block font-display text-[17px]">Impara uno stile nuovo</span>
+          <span className="block font-display text-[17px]">Corso base: 11 tecniche, 22 ricette</span>
         </span>
         <ChevronIcon size={18} />
       </Link>
