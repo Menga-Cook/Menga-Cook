@@ -1,0 +1,81 @@
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { ArrowIcon } from "@/components/icons";
+import { BackLink, BulletList, Card, Eyebrow } from "@/components/school/page-header";
+import { RecipeCard } from "@/components/school/recipe-card";
+import { VideoEmbed } from "@/components/school/video-embed";
+import { COURSES, getLesson, getTechnique } from "@/lib/school/catalog";
+
+export const dynamicParams = false;
+
+export function generateStaticParams() {
+  return COURSES.flatMap((c) => c.lessons.map((l) => ({ corso: c.slug, lezione: l.slug })));
+}
+
+export default async function LezionePage({ params }: PageProps<"/scuola/[corso]/[lezione]">) {
+  const { corso, lezione } = await params;
+  const found = getLesson(corso, lezione);
+  if (!found) notFound();
+  const { course, lesson } = found;
+  const index = course.lessons.indexOf(lesson);
+  const next = course.lessons[index + 1];
+  const technique = getTechnique(lesson.technique);
+
+  return (
+    <div className="flex flex-col gap-5">
+      <BackLink href={`/scuola/${course.slug}`} label={course.title} />
+      <header>
+        <Eyebrow>
+          Lezione {index + 1} di {course.lessons.length} · {technique?.name}
+        </Eyebrow>
+        <h1 className="font-display text-[30px] leading-tight font-bold">{lesson.title}</h1>
+        <p className="mt-1 text-[15px] leading-relaxed text-muted">{lesson.summary}</p>
+      </header>
+
+      <Card className="flex flex-col gap-3">
+        <h2 className="font-display text-xl font-bold">La tecnica</h2>
+        {lesson.theory.map((p) => (
+          <p key={p} className="text-[15px] leading-relaxed">
+            {p}
+          </p>
+        ))}
+      </Card>
+
+      {lesson.video && <VideoEmbed video={lesson.video} />}
+
+      <Card className="flex flex-col gap-3">
+        <h2 className="font-display text-xl font-bold">Punti chiave</h2>
+        <BulletList items={lesson.keyPoints} />
+      </Card>
+
+      <Card className="flex flex-col gap-3 border-brand-soft">
+        <h2 className="font-display text-xl font-bold text-brand">Errori da evitare</h2>
+        <BulletList items={lesson.mistakes} tone="brand" />
+      </Card>
+
+      <section className="flex flex-col gap-3" aria-labelledby="pratica">
+        <h2 id="pratica" className="font-display text-xl font-bold">
+          In pratica
+        </h2>
+        <ul className="flex flex-col gap-2.5">
+          {lesson.recipes.map((r) => (
+            <RecipeCard key={r.slug} recipe={r} />
+          ))}
+        </ul>
+      </section>
+
+      {next && (
+        <Link
+          href={`/scuola/${course.slug}/${next.slug}`}
+          className="flex items-center gap-3 rounded-2xl bg-basil px-4 py-3 text-ground"
+        >
+          <span className="flex-1">
+            <span className="block text-xs opacity-85">Prossima lezione</span>
+            <span className="block font-display text-[17px]">{next.title}</span>
+          </span>
+          <ArrowIcon size={18} />
+        </Link>
+      )}
+    </div>
+  );
+}
