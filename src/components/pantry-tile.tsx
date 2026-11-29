@@ -1,7 +1,15 @@
 "use client";
 
-import { removePantryItem } from "@/lib/pantry-store";
-import { expiryLabel, urgencyOf, type Category, type PantryItem } from "@/lib/pantry";
+import { movePantryItem, removePantryItem } from "@/lib/pantry-store";
+import {
+  expiryLabel,
+  isLocation,
+  LOCATION_LABELS,
+  LOCATIONS,
+  urgencyOf,
+  type Category,
+  type PantryItem,
+} from "@/lib/pantry";
 import { CheckIcon } from "./icons";
 
 const BADGE: Record<ReturnType<typeof urgencyOf>, string> = {
@@ -44,11 +52,30 @@ export function PantryTile({ item, today }: { item: PantryItem; today: string })
         {item.expiry_estimated ? "~" : ""}
         {expiryLabel(item.expires_on, today)}
       </span>
+      <label className="relative mt-0.5 w-full">
+        <span className="sr-only">Sposta {item.name} in</span>
+        <select
+          value={item.location}
+          onChange={(e) => {
+            if (isLocation(e.target.value)) movePantryItem(item.id, e.target.value);
+          }}
+          className="h-9 w-full appearance-none rounded-lg border border-line bg-ground pr-6 pl-2 text-center text-xs font-bold text-ink"
+        >
+          {LOCATIONS.map((l) => (
+            <option key={l} value={l}>
+              {LOCATION_LABELS[l]}
+            </option>
+          ))}
+        </select>
+        <span aria-hidden="true" className="pointer-events-none absolute top-1/2 right-2 -translate-y-1/2 text-[10px] text-muted">
+          ▾
+        </span>
+      </label>
       <button
         type="button"
         onClick={() => removePantryItem(item.id)}
         aria-label={`Segna ${item.name} come usato`}
-        className="mt-0.5 flex h-11 w-full items-center justify-center gap-1 rounded-lg text-xs font-bold text-muted hover:bg-basil-soft hover:text-basil-dark"
+        className="flex h-11 w-full items-center justify-center gap-1 rounded-lg text-xs font-bold text-muted hover:bg-basil-soft hover:text-basil-dark"
       >
         <CheckIcon size={16} /> Usato
       </button>

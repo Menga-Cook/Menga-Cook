@@ -134,3 +134,17 @@ export function isLocation(value: unknown): value is Location {
 export function isCategory(value: unknown): value is Category {
   return typeof value === "string" && (CATEGORIES as readonly string[]).includes(value);
 }
+
+/**
+ * Moves an item to another place. A date read from the label stays as it
+ * is. An estimated date is re-estimated: freezing gives the freezer's long
+ * shelf life from today, while any other move never makes the food last
+ * longer than it already would (thawed food gets the fridge's few days).
+ */
+export function moveItem(item: PantryItem, to: Location, today: string): PantryItem {
+  if (item.location === to) return item;
+  if (!item.expiry_estimated) return { ...item, location: to };
+  const estimate = estimateExpiry(item.category, to, today);
+  const expires_on = to === "freezer" || estimate < item.expires_on ? estimate : item.expires_on;
+  return { ...item, location: to, expires_on };
+}

@@ -5,6 +5,7 @@ import {
   estimateExpiry,
   isCategory,
   isLocation,
+  moveItem,
   todayIso,
   type Category,
   type Location,
@@ -106,4 +107,9 @@ export function addPantryItem(input: NewItem) {
 
 export function removePantryItem(id: string) {
   write(read().filter((i) => i.id !== id));
+}
+
+export function movePantryItem(id: string, to: Location) {
+  const today = todayIso();
+  write(read().map((i) => (i.id === id ? moveItem(i, to, today) : i)));
 }

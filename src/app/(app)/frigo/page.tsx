@@ -111,7 +111,7 @@ export default function FrigoPage() {
             Cucina con gli avanzi <ArrowIcon size={18} />
           </Link>
           <p className="text-center text-xs text-muted">
-            ~ = scadenza stimata. Tocca &quot;Usato&quot; quando finisci un prodotto.
+            ~ = scadenza stimata. Tocca &quot;Usato&quot; quando finisci un prodotto. Dal menu sotto la scadenza lo sposti tra frigo, freezer e dispensa.
           </p>
         </>
       )}
