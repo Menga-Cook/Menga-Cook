@@ -5,6 +5,7 @@ import {
   estimateExpiry,
   expiryLabel,
   groupByUrgency,
+  moveItem,
   todayIso,
   urgencyOf,
   type PantryItem,
@@ -73,5 +74,44 @@ describe("urgency", () => {
     );
     expect(groups.subito.map((i) => i.id)).toEqual(["a", "b"]);
     expect(groups.ok.map((i) => i.id)).toEqual(["c"]);
+  });
+});
+
+describe("moveItem", () => {
+  const today = "2026-11-29";
+  const base: PantryItem = {
+    id: "1",
+    name: "Pollo",
+    category: "carne",
+    location: "frigo",
+    quantity: null,
+    expires_on: "2026-12-01",
+    expiry_estimated: true,
+    created_at: "",
+  };
+
+  it("keeps the label date when moving", () => {
+    const moved = moveItem({ ...base, expiry_estimated: false }, "freezer", today);
+    expect(moved).toMatchObject({ location: "freezer", expires_on: "2026-12-01" });
+  });
+
+  it("gives estimated items the freezer shelf life when frozen", () => {
+    expect(moveItem(base, "freezer", today).expires_on).toBe(addDays(today, 90));
+  });
+
+  it("gives thawed items the fridge shelf life from today", () => {
+    const frozen = { ...base, location: "freezer" as const, expires_on: addDays(today, 80) };
+    const thawed = moveItem(frozen, "frigo", today);
+    expect(thawed.location).toBe("frigo");
+    expect(thawed.expires_on).toBe(estimateExpiry("carne", "frigo", today));
+  });
+
+  it("never extends an estimate outside the freezer", () => {
+    const pasta = { ...base, category: "altro" as const, expires_on: "2026-12-05" };
+    expect(moveItem(pasta, "dispensa", today).expires_on).toBe("2026-12-05");
+  });
+
+  it("returns the same item when the place does not change", () => {
+    expect(moveItem(base, "frigo", today)).toBe(base);
   });
 });
