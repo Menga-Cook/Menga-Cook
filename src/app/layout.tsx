@@ -11,7 +11,8 @@ export const metadata: Metadata = {
   title: "Menga Cook",
   description: "Impara a cucinare, scopri ricette ogni giorno e non sprecare quello che hai in frigo.",
   // Paths in the manifest are relative to it, so it works under any base path.
-  manifest: `${basePath}/manifest.webmanifest`,
+  // Renamed from manifest.webmanifest so Chrome drops the cached one with the old icon.
+  manifest: `${basePath}/menga-cook.webmanifest`,
   icons: {
     icon: [
       { url: `${basePath}/favicon.ico`, sizes: "any" },
