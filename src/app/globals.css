@@ -1,25 +1,29 @@
 @import "tailwindcss";
 
-/* Stile "trattoria moderna": carta crema, rosso pomodoro, verde basilico. */
+/* Stile "Menga Cook": i colori del logo. Arancio che sfuma nel rosso, crema, giallo sole. */
 @theme {
-  --color-ground: #f7f1e6;
-  --color-card: #fffdf8;
-  --color-ink: #2b2118;
-  --color-muted: #6b5b4b;
-  --color-line: #e6d9c3;
-  --color-line-soft: #efe4d2;
-  --color-brand: #b23a24;
-  --color-brand-dark: #8e2c1a;
-  --color-brand-soft: #f6dcd3;
-  --color-basil: #3f6b3a;
-  --color-basil-dark: #2e5029;
-  --color-basil-soft: #dce8d3;
-  --color-alert: #b23a24;
-  --color-alert-soft: #f6dcd3;
-  --color-warn: #8a6418;
-  --color-warn-soft: #f5e6c4;
+  --color-ground: #fff6ec;
+  --color-card: #ffffff;
+  --color-ink: #3a1d12;
+  --color-muted: #7a5544;
+  --color-line: #f4d9c4;
+  --color-line-soft: #fbe9da;
+  --color-brand: #dc3f24;
+  --color-brand-light: #f3701d;
+  --color-brand-dark: #a8291b;
+  --color-brand-soft: #ffe3d4;
+  --color-sun: #f7c12a;
+  --color-sun-soft: #fff1c7;
+  --color-basil: #2f7d32;
+  --color-basil-dark: #215c25;
+  --color-basil-soft: #dcefd5;
+  --color-alert: #d23324;
+  --color-alert-soft: #ffe0d8;
+  --color-warn: #946200;
+  --color-warn-soft: #fff1c7;
   --font-sans: var(--font-nunito), system-ui, sans-serif;
-  --font-display: var(--font-fraunces), Georgia, serif;
+  --font-display: var(--font-baloo), var(--font-nunito), system-ui, sans-serif;
+  --font-script: var(--font-pacifico), cursive;
 }
 
 body {
@@ -27,9 +31,27 @@ body {
   color: var(--color-ink);
 }
 
-/* Striscia a quadretti in cima, come una tovaglia. */
-.gingham {
-  height: 14px;
-  background: repeating-linear-gradient(90deg, var(--color-brand) 0 14px, transparent 14px 28px);
-  opacity: 0.85;
+/* Titoli tondi e corposi, come "menga" nel logo. */
+.font-display {
+  letter-spacing: -0.01em;
+}
+
+/* Il corsivo dei titoli diventa la scrittura a mano di "Cook". */
+.font-display em,
+.font-display.italic {
+  font-family: var(--font-script);
+  font-style: normal;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+
+/* Le superfici "brand" prendono la sfumatura arancio → rosso dell'icona. */
+.bg-brand {
+  background-image: linear-gradient(135deg, var(--color-brand-light), var(--color-brand) 55%, #c92d2a);
+}
+
+/* Barra in cima con logo e scritta. */
+.app-bar {
+  background-image: linear-gradient(120deg, var(--color-brand-light), var(--color-brand) 60%, #c92d2a);
+  box-shadow: 0 4px 14px -6px rgb(168 41 27 / 0.55);
 }
