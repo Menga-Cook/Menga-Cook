@@ -43,7 +43,7 @@ export function BottomNav() {
         <Link
           href="/scansiona"
           aria-label="Scansiona il frigo"
-          className="-mt-6 flex size-14 items-center justify-center rounded-full bg-brand text-white shadow-[0_3px_0_var(--color-brand-dark)]"
+          className="-mt-6 flex size-14 items-center justify-center rounded-full bg-brand text-white shadow-[0_4px_12px_-2px_rgb(168_41_27_/_0.5)] ring-4 ring-ground"
         >
           <CameraIcon size={26} />
         </Link>
