@@ -16,7 +16,7 @@ export const metadata: Metadata = {
   icons: {
     icon: [
       { url: `${basePath}/favicon.ico`, sizes: "any" },
-      { url: `${basePath}/icon-192.png`, type: "image/png", sizes: "192x192" },
+      { url: `${basePath}/icon-v2-192.png`, type: "image/png", sizes: "192x192" },
     ],
     apple: { url: `${basePath}/apple-touch-icon.png`, sizes: "180x180" },
   },
