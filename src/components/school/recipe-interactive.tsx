@@ -15,14 +15,14 @@ export function Ingredients({ items, servings }: { items: Ingredient[]; servings
     <div className="flex flex-col gap-3">
       <div className="flex items-center justify-between gap-3">
         <h2 className="font-display text-xl font-bold">Ingredienti</h2>
-        <div className="flex items-center gap-2" role="group" aria-label="Porzioni">
-          <button type="button" className={btn} onClick={() => setPeople((p) => p - 1)} disabled={people <= 1} aria-label="Una porzione in meno">
+        <div className="flex items-center gap-2" role="group" aria-label="Numero di persone">
+          <button type="button" className={btn} onClick={() => setPeople((p) => p - 1)} disabled={people <= 1} aria-label="Una persona in meno">
             −
           </button>
           <span className="min-w-16 text-center text-sm font-extrabold" aria-live="polite">
-            {people} {people === 1 ? "porzione" : "porzioni"}
+            {people} {people === 1 ? "persona" : "persone"}
           </span>
-          <button type="button" className={btn} onClick={() => setPeople((p) => p + 1)} disabled={people >= 20} aria-label="Una porzione in più">
+          <button type="button" className={btn} onClick={() => setPeople((p) => p + 1)} disabled={people >= 20} aria-label="Una persona in più">
             +
           </button>
         </div>
@@ -41,7 +41,7 @@ export function Ingredients({ items, servings }: { items: Ingredient[]; servings
         ))}
       </ul>
       {people !== servings && (
-        <p className="text-xs text-muted">Quantità ricalcolate per {people}: i tempi di cottura possono cambiare un po&apos;.</p>
+        <p className="text-xs text-muted">Quantità ricalcolate per {people} {people === 1 ? "persona" : "persone"}: i tempi di cottura possono cambiare un po&apos;.</p>
       )}
     </div>
   );
