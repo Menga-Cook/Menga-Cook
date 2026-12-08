@@ -14,7 +14,7 @@ import { vaporeCartoccio } from "./11-vapore-cartoccio";
 export const fondamenti: Course = {
   slug: "fondamenti-di-cucina",
   title: "Fondamenti di cucina",
-  subtitle: "Il corso base: 11 tecniche, 22 ricette",
+  subtitle: "Il corso base: 11 tecniche, 23 ricette",
   level: "base",
   description: [
     "Il primo corso della scuola: le tecniche che stanno dietro a quasi ogni piatto, dal tagliere al forno. Ogni lezione spiega una tecnica (come funziona, i punti chiave, gli errori da evitare) e la mette in pratica con due ricette.",
