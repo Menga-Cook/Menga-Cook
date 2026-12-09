@@ -38,7 +38,7 @@ export const GEMINI_MODELS = [
 
 const FALLBACK_STATUSES = new Set([404, 500, 502, 503, 504]);
 
-function shouldFallBack(error: unknown): boolean {
+export function shouldFallBack(error: unknown): boolean {
   if (!(error instanceof ApiError)) return false;
   return FALLBACK_STATUSES.has(error.status) || (error.status === 429 && /limit: ?0\b/.test(error.message));
 }
