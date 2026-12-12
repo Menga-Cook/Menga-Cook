@@ -10,7 +10,6 @@ import {
   DAYS,
   formatKg,
   formatPortions,
-  PACES,
   planDay,
   todayIndex,
   type PlannedSlot,
@@ -60,7 +59,6 @@ function DietPlanView({ diet, onEdit }: { diet: DietState; onEdit: () => void })
   const t = computeTargets(profile);
   const [day, setDay] = useState(() => Math.max(0, todayIndex()));
   const [paceOpen, setPaceOpen] = useState(false);
-  const paceName = (PACES.find((p) => p.id === profile.pace)?.label ?? "personalizzato").toLowerCase();
   const slots = planDay(plan.days[day], t.dailyKcal, day);
   const dayKcal = slots.reduce((n, s) => n + s.kcal, 0);
   const losing = profile.targetKg < profile.weightKg;
@@ -97,7 +95,7 @@ function DietPlanView({ diet, onEdit }: { diet: DietState; onEdit: () => void })
               aria-expanded={paceOpen}
               className="h-11 rounded-full border-[1.5px] border-brand font-extrabold text-brand"
             >
-              {paceOpen ? "Chiudi" : `Ritmo ${paceName}: cambialo`}
+              {paceOpen ? "Chiudi" : "Cambia il tempo"}
             </button>
             {paceOpen && (
               <PacePicker

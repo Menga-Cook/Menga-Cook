@@ -1,6 +1,6 @@
 "use client";
 
-import { computeTargets, PACES, weeksForPace, type DietProfile, type PaceId } from "@/lib/diet";
+import { computeTargets, weeksForPace, type DietProfile, type PaceId } from "@/lib/diet";
 
 export type PaceChoice = { pace: PaceId | "custom"; weeks: number };
 
@@ -19,8 +19,8 @@ export function arrivalLabel(weeks: number, from = new Date()): string {
 }
 
 /**
- * Pick how fast to reach the target: three ready paces (the balanced one is
- * the default) or your own number of weeks with a slider.
+ * How long to take: starts on the healthy recommended time (0,75 kg a week)
+ * and a slider makes it shorter or longer.
  */
 export function PacePicker({
   base,
@@ -35,90 +35,73 @@ export function PacePicker({
   if (diff === 0) {
     return <p className="rounded-xl bg-basil-soft px-4 py-3 text-sm">Peso attuale e obiettivo coincidono: il piano ti aiuta a mantenere il peso.</p>;
   }
-  const losing = diff < 0;
   const recommended = weeksForPace(base.weightKg, base.targetKg, "equilibrata");
   const maxWeeks = Math.max(104, recommended * 3);
+  const weeks = value.weeks;
+  const isRecommended = weeks === recommended;
+  const t = computeTargets({ ...base, weeks });
+  const perWeek = Math.abs(diff) / weeks;
+  const set = (w: number) => {
+    const clamped = Math.min(maxWeeks, Math.max(1, w));
+    onChange(clamped === recommended ? { pace: "equilibrata", weeks: clamped } : { pace: "custom", weeks: clamped });
+  };
 
   return (
-    <div className="flex flex-col gap-2">
-      <ul className="flex flex-col gap-2">
-        {PACES.map((p) => {
-          const weeks = weeksForPace(base.weightKg, base.targetKg, p.id);
-          const t = computeTargets({ ...base, weeks });
-          const active = value.pace === p.id;
-          return (
-            <li key={p.id}>
-              <button
-                type="button"
-                aria-pressed={active}
-                onClick={() => onChange({ pace: p.id, weeks })}
-                className={`flex w-full flex-col gap-0.5 rounded-xl border-[1.5px] px-4 py-3 text-left ${
-                  active ? "border-brand bg-brand-soft" : "border-line bg-card"
-                }`}
-              >
-                <span className="flex items-baseline justify-between gap-2">
-                  <span className={`font-display text-lg leading-tight font-bold ${active ? "text-brand" : ""}`}>
-                    {p.label}
-                    {p.id === "equilibrata" && (
-                      <span className="ml-2 rounded-full bg-basil px-2 py-0.5 align-middle font-sans text-[10px] font-extrabold tracking-wide text-white uppercase">
-                        consigliata
-                      </span>
-                    )}
-                  </span>
-                  <span className="shrink-0 text-xs font-bold text-muted">{t.dailyKcal} kcal/giorno</span>
-                </span>
-                <span className="text-sm">
-                  <strong>{formatWeeks(weeks)}</strong> · {(losing ? p.loss : p.gain).toLocaleString("it-IT")} kg a settimana
-                </span>
-                <span className="text-xs text-muted">
-                  {p.hint}. Arrivi verso {arrivalLabel(weeks)}.
-                </span>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-
-      <details
-        open={value.pace === "custom"}
-        className={`rounded-xl border-[1.5px] px-4 py-3 ${value.pace === "custom" ? "border-brand bg-brand-soft" : "border-line bg-card"}`}
-      >
-        <summary className="cursor-pointer text-sm font-extrabold">Scegli tu il tempo</summary>
-        <div className="mt-3 flex flex-col gap-2">
-          <input
-            type="range"
-            min={1}
-            max={maxWeeks}
-            step={1}
-            value={value.weeks}
-            aria-label="Settimane per arrivare all'obiettivo"
-            onChange={(e) => onChange({ pace: "custom", weeks: Number(e.target.value) })}
-            className="w-full accent-[var(--color-brand)]"
-          />
-          <div className="flex items-center justify-between gap-2">
-            <button
-              type="button"
-              aria-label="Una settimana in meno"
-              onClick={() => onChange({ pace: "custom", weeks: Math.max(1, value.weeks - 1) })}
-              className="size-10 rounded-full border border-line bg-card text-xl font-bold"
-            >
-              −
-            </button>
-            <span className="text-center text-sm">
-              <strong>{formatWeeks(value.weeks)}</strong>
-              <span className="block text-xs text-muted">arrivi verso {arrivalLabel(value.weeks)}</span>
+    <div className={`flex flex-col gap-3 rounded-xl border-[1.5px] px-4 py-3 ${isRecommended ? "border-basil bg-basil-soft" : "border-brand bg-brand-soft"}`}>
+      <div>
+        <p className="flex flex-wrap items-center gap-2 font-display text-lg leading-tight font-bold">
+          {formatWeeks(weeks)}
+          {isRecommended && (
+            <span className="rounded-full bg-basil px-2 py-0.5 font-sans text-[10px] font-extrabold tracking-wide text-white uppercase">
+              consigliato
             </span>
-            <button
-              type="button"
-              aria-label="Una settimana in più"
-              onClick={() => onChange({ pace: "custom", weeks: Math.min(maxWeeks, value.weeks + 1) })}
-              className="size-10 rounded-full border border-line bg-card text-xl font-bold"
-            >
-              +
-            </button>
-          </div>
-        </div>
-      </details>
+          )}
+        </p>
+        <p className="text-sm">
+          Arrivi verso <strong>{arrivalLabel(weeks)}</strong> · {perWeek.toLocaleString("it-IT", { maximumFractionDigits: 2 })} kg a settimana ·{" "}
+          {t.dailyKcal} kcal al giorno
+        </p>
+        {isRecommended && <p className="mt-1 text-xs text-muted">È il tempo giusto per {diff < 0 ? "dimagrire" : "aumentare"} in modo sano con i tuoi dati.</p>}
+      </div>
+
+      <div className="flex items-center gap-2">
+        <button
+          type="button"
+          aria-label="Una settimana in meno"
+          onClick={() => set(weeks - 1)}
+          className="size-10 shrink-0 rounded-full border border-line bg-card text-xl font-bold"
+        >
+          −
+        </button>
+        <input
+          type="range"
+          min={1}
+          max={maxWeeks}
+          step={1}
+          value={weeks}
+          aria-label="Settimane per arrivare all'obiettivo"
+          onChange={(e) => set(Number(e.target.value))}
+          className="min-w-0 flex-1 accent-[var(--color-brand)]"
+        />
+        <button
+          type="button"
+          aria-label="Una settimana in più"
+          onClick={() => set(weeks + 1)}
+          className="size-10 shrink-0 rounded-full border border-line bg-card text-xl font-bold"
+        >
+          +
+        </button>
+      </div>
+      <div className="-mt-2 flex justify-between px-12 text-[11px] font-bold text-muted">
+        <span>più veloce</span>
+        <span>più calmo</span>
+      </div>
+
+      {!isRecommended && (
+        <button type="button" onClick={() => set(recommended)} className="self-start text-sm font-bold text-basil underline">
+          Torna al tempo consigliato ({recommended} settimane)
+        </button>
+      )}
     </div>
   );
 }
