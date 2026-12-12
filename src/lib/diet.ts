@@ -1,3 +1,4 @@
+import { recipeAllowed, type AllergenId, type FoodFilter } from "./allergens";
 import { inPantry, normalize } from "./ingredient-ideas";
 import { allRecipes, formatQty, getRecipe } from "./school/catalog";
 import type { MealType, Recipe } from "./school/types";
@@ -49,7 +50,15 @@ export type DietProfile = {
   activity: Activity;
   /** The pace the weeks come from; "custom" when the user chose the weeks by hand. */
   pace?: PaceId | "custom";
+  /** Allergies, intolerances and choices: recipes with these never get proposed. */
+  allergies?: AllergenId[];
+  /** Other foods the user doesn't eat, as typed ("funghi"). */
+  avoid?: string[];
 };
+
+export function foodFilter(p: Pick<DietProfile, "allergies" | "avoid">): FoodFilter {
+  return { allergies: p.allergies ?? [], avoid: p.avoid ?? [] };
+}
 
 export const KCAL_PER_KG = 7700;
 /** Faster than this is not a safe pace for most people. */
@@ -178,7 +187,7 @@ export const SLOTS: { id: SlotId; meal: MealType; label: string; share: number }
 export type SlotId = "colazione" | "spuntino" | "pranzo" | "merenda" | "cena";
 
 /** Light side dishes added next to a second course at lunch and dinner. */
-export const SIDES = ["verdure-al-vapore", "zucchine-trifolate"];
+export const SIDES = ["verdure-al-vapore", "zucchine-trifolate", "insalata-di-finocchi-e-arance"];
 
 export type DayPlan = Record<SlotId, string>;
 
@@ -188,10 +197,10 @@ export type DietPlan = {
   excluded: string[];
 };
 
-export function dietRecipes(meal: MealType, excluded: string[] = []): Recipe[] {
+export function dietRecipes(meal: MealType, excluded: string[] = [], filter: FoodFilter = {}): Recipe[] {
   return allRecipes()
     .map((r) => r.recipe)
-    .filter((r) => r.dietMeals?.includes(meal) && r.kcalPerServing && !excluded.includes(r.slug));
+    .filter((r) => r.dietMeals?.includes(meal) && r.kcalPerServing && !excluded.includes(r.slug) && recipeAllowed(r, filter));
 }
 
 /** Small deterministic PRNG, so a seed always gives the same week. */
@@ -215,13 +224,15 @@ function shuffle<T>(list: T[], rand: () => number): T[] {
 }
 
 /** A varied week: each dish comes back as late as possible and lunch never equals dinner. */
-export function generatePlan(seed: number, excluded: string[] = []): DietPlan {
+export function generatePlan(seed: number, excluded: string[] = [], filter: FoodFilter = {}): DietPlan {
   const rand = rng(seed);
   const queues = new Map<SlotId, string[]>();
   const next = (slot: SlotId, avoid: string[]): string => {
     const meal = SLOTS.find((s) => s.id === slot)!.meal;
-    const pool = dietRecipes(meal, excluded).map((r) => r.slug);
-    if (pool.length === 0) return dietRecipes(meal)[0]?.slug ?? "";
+    // Disliked dishes come back only if nothing else is left; allergens never do.
+    let pool = dietRecipes(meal, excluded, filter).map((r) => r.slug);
+    if (pool.length === 0) pool = dietRecipes(meal, [], filter).map((r) => r.slug);
+    if (pool.length === 0) return "";
     let q = queues.get(slot) ?? [];
     if (q.length === 0) q = shuffle(pool, rand);
     let i = q.findIndex((s) => !avoid.includes(s));
@@ -261,15 +272,17 @@ function portionsFor(kcalTarget: number, perServing: number): number {
 }
 
 /** The dishes of one slot with portions sized to the day's calories. */
-export function planSlot(slotId: SlotId, slug: string, dailyKcal: number, dayIndex: number): PlannedSlot {
+export function planSlot(slotId: SlotId, slug: string, dailyKcal: number, dayIndex: number, filter: FoodFilter = {}): PlannedSlot {
   const slot = SLOTS.find((s) => s.id === slotId)!;
   const target = dailyKcal * slot.share;
-  const main = getRecipe(slug)?.recipe;
+  const found = slug ? getRecipe(slug)?.recipe : undefined;
+  const main = found && recipeAllowed(found, filter) ? found : undefined;
   const dishes: PlannedDish[] = [];
   if (main?.kcalPerServing) {
     let left = target;
     if (main.dish === "secondo" && (slot.meal === "pranzo" || slot.meal === "cena")) {
-      const side = getRecipe(SIDES[(dayIndex + (slot.meal === "cena" ? 1 : 0)) % SIDES.length])?.recipe;
+      const sides = SIDES.map((s) => getRecipe(s)?.recipe).filter((r): r is Recipe => !!r && recipeAllowed(r, filter));
+      const side = sides[(dayIndex + (slot.meal === "cena" ? 1 : 0)) % Math.max(1, sides.length)];
       if (side?.kcalPerServing) {
         dishes.push({ recipe: side, portions: 1, kcal: side.kcalPerServing });
         left -= side.kcalPerServing;
@@ -281,15 +294,15 @@ export function planSlot(slotId: SlotId, slug: string, dailyKcal: number, dayInd
   return { slot, target: Math.round(target), dishes, kcal: dishes.reduce((n, d) => n + d.kcal, 0) };
 }
 
-export function planDay(day: DayPlan, dailyKcal: number, dayIndex: number): PlannedSlot[] {
-  return SLOTS.map((s) => planSlot(s.id, day[s.id], dailyKcal, dayIndex));
+export function planDay(day: DayPlan, dailyKcal: number, dayIndex: number, filter: FoodFilter = {}): PlannedSlot[] {
+  return SLOTS.map((s) => planSlot(s.id, day[s.id], dailyKcal, dayIndex, filter));
 }
 
 /** Other dishes for the same meal, closest in calories first. */
-export function alternatives(slotId: SlotId, current: string, excluded: string[] = []): Recipe[] {
+export function alternatives(slotId: SlotId, current: string, excluded: string[] = [], filter: FoodFilter = {}): Recipe[] {
   const meal = SLOTS.find((s) => s.id === slotId)!.meal;
   const kcal = getRecipe(current)?.recipe.kcalPerServing ?? 0;
-  return dietRecipes(meal, excluded)
+  return dietRecipes(meal, excluded, filter)
     .filter((r) => r.slug !== current)
     .sort((a, b) => Math.abs((a.kcalPerServing ?? 0) - kcal) - Math.abs((b.kcalPerServing ?? 0) - kcal));
 }
@@ -334,16 +347,16 @@ const UNIT_ALIASES: Record<string, string> = {
  * Everything to buy for the week: quantities summed across every meal and
  * scaled to the portions of the plan. Salt and pepper are left out.
  */
-export function shoppingList(plan: DietPlan, dailyKcal: number, pantryNames: string[] = []): ShoppingItem[] {
+export function shoppingList(plan: DietPlan, dailyKcal: number, pantryNames: string[] = [], filter: FoodFilter = {}): ShoppingItem[] {
   const map = new Map<string, ShoppingItem>();
   plan.days.forEach((day, d) => {
-    for (const s of planDay(day, dailyKcal, d)) {
+    for (const s of planDay(day, dailyKcal, d, filter)) {
       for (const dish of s.dishes) {
         const { recipe, portions } = dish;
         for (const ing of recipe.ingredients) {
           const name = ing.name;
           const n = normalize(name).replace(/\s+fresc(o|a|i|he)$/, "");
-          if (/^(sale|pepe)\b/.test(n) || n === "acqua") continue;
+          if (/^(sale|pepe)\b/.test(n) || /^acqua( calda| fredda)?$/.test(n)) continue;
           const unit = ing.unit ? (UNIT_ALIASES[ing.unit] ?? ing.unit) : undefined;
           const key = ing.qty === undefined ? `${n}|qb` : `${n}|${unit ?? ""}`;
           const item = map.get(key) ?? { key, name, unit, usedIn: [], inPantry: inPantry(name, pantryNames) };

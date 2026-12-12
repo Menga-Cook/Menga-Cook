@@ -1,7 +1,8 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { ACTIVITIES, generatePlan, PACES, SLOTS, type DayPlan, type DietPlan, type DietProfile, type SlotId } from "./diet";
+import { isAllergen } from "./allergens";
+import { ACTIVITIES, foodFilter, generatePlan, PACES, SLOTS, type DayPlan, type DietPlan, type DietProfile, type SlotId } from "./diet";
 import { getRecipe } from "./school/catalog";
 
 /** The user's diet (profile, weekly plan, ticked shopping items), kept in this browser. */
@@ -30,14 +31,17 @@ export function isProfile(p: unknown): p is DietProfile {
     isNum(o.targetKg, 30, 300) &&
     isNum(o.weeks, 1, 260) &&
     ACTIVITIES.some((a) => a.id === o.activity) &&
-    (o.pace === undefined || o.pace === "custom" || PACES.some((x) => x.id === o.pace))
+    (o.pace === undefined || o.pace === "custom" || PACES.some((x) => x.id === o.pace)) &&
+    (o.allergies === undefined || (Array.isArray(o.allergies) && o.allergies.every(isAllergen))) &&
+    (o.avoid === undefined || (Array.isArray(o.avoid) && o.avoid.every((a) => typeof a === "string")))
   );
 }
 
 function isDay(d: unknown): d is DayPlan {
   if (typeof d !== "object" || d === null) return false;
   const o = d as Record<string, unknown>;
-  return SLOTS.every((s) => typeof o[s.id] === "string" && getRecipe(o[s.id] as string) !== undefined);
+  // "" means no dish fits the allergies for that meal.
+  return SLOTS.every((s) => typeof o[s.id] === "string" && (o[s.id] === "" || getRecipe(o[s.id] as string) !== undefined));
 }
 
 export function parseDiet(raw: string | null): DietState | null {
@@ -50,7 +54,7 @@ export function parseDiet(raw: string | null): DietState | null {
     const days = Array.isArray(plan?.days) && plan.days.length === 7 && plan.days.every(isDay) ? (plan.days as DayPlan[]) : null;
     return {
       profile: data.profile,
-      plan: days ? { days, excluded } : generatePlan(Date.now(), excluded),
+      plan: days ? { days, excluded } : generatePlan(Date.now(), excluded, foodFilter(data.profile)),
       checked: Array.isArray(data.checked) ? data.checked.filter((s): s is string => typeof s === "string") : [],
       savedOn: typeof data.savedOn === "string" ? data.savedOn : "",
     };
@@ -100,14 +104,20 @@ export function useDiet(): DietState | null | undefined {
   return useSyncExternalStore<DietState | null | undefined>(subscribe, read, () => undefined);
 }
 
-/** Saves the profile; keeps the current plan unless asked for a new one. */
+function sameFilter(a: DietProfile, b: DietProfile): boolean {
+  const key = (p: DietProfile) => JSON.stringify([[...(p.allergies ?? [])].sort(), [...(p.avoid ?? [])].sort()]);
+  return key(a) === key(b);
+}
+
+/** Saves the profile; keeps the current plan unless asked for a new one or the allergies changed. */
 export function saveProfile(profile: DietProfile, newPlan = false) {
   const current = read();
   const excluded = current?.plan.excluded ?? [];
+  const keep = current && !newPlan && sameFilter(current.profile, profile);
   write({
     profile,
-    plan: current && !newPlan ? current.plan : generatePlan(Date.now(), excluded),
-    checked: current && !newPlan ? current.checked : [],
+    plan: keep ? current.plan : generatePlan(Date.now(), excluded, foodFilter(profile)),
+    checked: keep ? current.checked : [],
     savedOn: new Date().toISOString().slice(0, 10),
   });
 }
@@ -118,7 +128,7 @@ function update(fn: (s: DietState) => DietState) {
 }
 
 export function regeneratePlan() {
-  update((s) => ({ ...s, plan: generatePlan(Date.now(), s.plan.excluded), checked: [] }));
+  update((s) => ({ ...s, plan: generatePlan(Date.now(), s.plan.excluded, foodFilter(s.profile)), checked: [] }));
 }
 
 export function swapDish(day: number, slot: SlotId, slug: string) {
@@ -132,7 +142,7 @@ export function swapDish(day: number, slot: SlotId, slug: string) {
 export function excludeDish(slug: string) {
   update((s) => {
     const excluded = [...new Set([...s.plan.excluded, slug])];
-    const fresh = generatePlan(Date.now(), excluded);
+    const fresh = generatePlan(Date.now(), excluded, foodFilter(s.profile));
     const days = s.plan.days.map((d, i) => {
       const out = { ...d };
       for (const slot of SLOTS) if (out[slot.id] === slug) out[slot.id] = fresh.days[i][slot.id];

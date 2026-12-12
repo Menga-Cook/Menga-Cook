@@ -9,6 +9,7 @@ import {
   computeTargets,
   DAYS,
   formatKg,
+  foodFilter,
   formatPortions,
   planDay,
   todayIndex,
@@ -24,6 +25,7 @@ import {
   useDiet,
   type DietState,
 } from "@/lib/diet-store";
+import { ALLERGENS, type FoodFilter } from "@/lib/allergens";
 import { getRecipe } from "@/lib/school/catalog";
 import { DietForm, withPace } from "./diet-form";
 import { arrivalLabel, formatWeeks, PacePicker } from "./pace-picker";
@@ -59,7 +61,8 @@ function DietPlanView({ diet, onEdit }: { diet: DietState; onEdit: () => void })
   const t = computeTargets(profile);
   const [day, setDay] = useState(() => Math.max(0, todayIndex()));
   const [paceOpen, setPaceOpen] = useState(false);
-  const slots = planDay(plan.days[day], t.dailyKcal, day);
+  const filter = foodFilter(profile);
+  const slots = planDay(plan.days[day], t.dailyKcal, day, filter);
   const dayKcal = slots.reduce((n, s) => n + s.kcal, 0);
   const losing = profile.targetKg < profile.weightKg;
   const gaining = profile.targetKg > profile.weightKg;
@@ -77,6 +80,12 @@ function DietPlanView({ diet, onEdit }: { diet: DietState; onEdit: () => void })
           Da <strong>{formatKg(profile.weightKg)}</strong> a <strong>{formatKg(profile.targetKg)}</strong> in{" "}
           {formatWeeks(profile.weeks)}, verso {arrivalLabel(profile.weeks, diet.savedOn ? new Date(diet.savedOn) : undefined)}.
         </p>
+        {(filter.allergies?.length || filter.avoid?.length) ? (
+          <p className="-mt-1 text-sm text-muted">
+            Senza:{" "}
+            {[...(filter.allergies ?? []).map((id) => ALLERGENS.find((x) => x.id === id)?.label.toLowerCase() ?? id), ...(filter.avoid ?? [])].join(", ")}
+          </p>
+        ) : null}
         <dl className="grid grid-cols-2 gap-2">
           <Fact label="Calorie al giorno" value={`${t.dailyKcal} kcal`} strong />
           <Fact label="Ne consumi circa" value={`${t.maintenance} kcal`} />
@@ -135,7 +144,7 @@ function DietPlanView({ diet, onEdit }: { diet: DietState; onEdit: () => void })
         </div>
         <ul className="flex flex-col gap-3">
           {slots.map((s) => (
-            <SlotCard key={s.slot.id} planned={s} day={day} excluded={plan.excluded} />
+            <SlotCard key={s.slot.id} planned={s} day={day} excluded={plan.excluded} filter={filter} />
           ))}
         </ul>
       </section>
@@ -200,12 +209,19 @@ function Fact({ label, value, strong = false }: { label: string; value: string; 
   );
 }
 
-function SlotCard({ planned, day, excluded }: { planned: PlannedSlot; day: number; excluded: string[] }) {
+function SlotCard({ planned, day, excluded, filter }: { planned: PlannedSlot; day: number; excluded: string[]; filter: FoodFilter }) {
   const [open, setOpen] = useState(false);
   const { slot, dishes, kcal } = planned;
   const main = dishes[0];
-  if (!main) return null;
-  const alts = alternatives(slot.id, main.recipe.slug, excluded).slice(0, 5);
+  const alts = alternatives(slot.id, main?.recipe.slug ?? "", excluded, filter);
+  if (!main) {
+    return (
+      <li className="rounded-md border border-dashed border-line bg-card px-4 py-3 text-sm text-muted">
+        <span className="block text-[11px] font-extrabold tracking-[0.12em] text-brand uppercase">{slot.label}</span>
+        Non ho ancora ricette per questo pasto compatibili con le tue esclusioni.
+      </li>
+    );
+  }
 
   return (
     <li className="rounded-md border border-line bg-card px-4 py-3 shadow-[0_2px_0_var(--color-line)]">
