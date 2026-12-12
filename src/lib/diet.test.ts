@@ -9,6 +9,7 @@ import {
   planDay,
   shoppingList,
   SLOTS,
+  weeksForPace,
   type DietProfile,
 } from "./diet";
 import { dailyMenu } from "./daily-menu";
@@ -45,6 +46,17 @@ describe("calorie targets", () => {
     expect(gain.realPerWeek).toBeCloseTo(0.5, 1);
     const thin = computeTargets({ ...base, sex: "F", heightCm: 170, weightKg: 58, targetKg: 50, weeks: 20 });
     expect(thin.warnings.some((w) => /normopeso/.test(w.text))).toBe(true);
+  });
+});
+
+describe("paces", () => {
+  it("turns a pace into weeks, the balanced one being the safe default", () => {
+    expect(weeksForPace(90, 82, "tranquilla")).toBe(16);
+    expect(weeksForPace(90, 82, "equilibrata")).toBe(11);
+    expect(weeksForPace(90, 82, "ferrea")).toBe(8);
+    expect(weeksForPace(60, 65, "equilibrata")).toBe(15);
+    expect(weeksForPace(70, 70, "ferrea")).toBe(1);
+    expect(computeTargets({ ...base, weeks: weeksForPace(90, 82, "equilibrata") }).warnings).toEqual([]);
   });
 });
 

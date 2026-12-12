@@ -10,6 +10,7 @@ import {
   DAYS,
   formatKg,
   formatPortions,
+  PACES,
   planDay,
   todayIndex,
   type PlannedSlot,
@@ -25,7 +26,8 @@ import {
   type DietState,
 } from "@/lib/diet-store";
 import { getRecipe } from "@/lib/school/catalog";
-import { DietForm } from "./diet-form";
+import { DietForm, withPace } from "./diet-form";
+import { arrivalLabel, formatWeeks, PacePicker } from "./pace-picker";
 import { WarningList } from "./warnings";
 
 export function DietApp() {
@@ -57,6 +59,8 @@ function DietPlanView({ diet, onEdit }: { diet: DietState; onEdit: () => void })
   const { profile, plan } = diet;
   const t = computeTargets(profile);
   const [day, setDay] = useState(() => Math.max(0, todayIndex()));
+  const [paceOpen, setPaceOpen] = useState(false);
+  const paceName = (PACES.find((p) => p.id === profile.pace)?.label ?? "personalizzato").toLowerCase();
   const slots = planDay(plan.days[day], t.dailyKcal, day);
   const dayKcal = slots.reduce((n, s) => n + s.kcal, 0);
   const losing = profile.targetKg < profile.weightKg;
@@ -73,7 +77,7 @@ function DietPlanView({ diet, onEdit }: { diet: DietState; onEdit: () => void })
         </div>
         <p className="text-[15px] leading-relaxed">
           Da <strong>{formatKg(profile.weightKg)}</strong> a <strong>{formatKg(profile.targetKg)}</strong> in{" "}
-          {profile.weeks} {profile.weeks === 1 ? "settimana" : "settimane"}.
+          {formatWeeks(profile.weeks)}, verso {arrivalLabel(profile.weeks, diet.savedOn ? new Date(diet.savedOn) : undefined)}.
         </p>
         <dl className="grid grid-cols-2 gap-2">
           <Fact label="Calorie al giorno" value={`${t.dailyKcal} kcal`} strong />
@@ -85,14 +89,24 @@ function DietPlanView({ diet, onEdit }: { diet: DietState; onEdit: () => void })
           <Fact label="Tempo stimato" value={t.realWeeks ? `${t.realWeeks} settimane` : "—"} />
         </dl>
         <WarningList warnings={t.warnings} />
-        {t.warnings.some((w) => w.level === "attenzione") && t.safeWeeks > profile.weeks && (
-          <button
-            type="button"
-            onClick={() => saveProfile({ ...profile, weeks: t.safeWeeks })}
-            className="h-11 rounded-full border-[1.5px] border-basil font-extrabold text-basil"
-          >
-            Usa un ritmo sano: {t.safeWeeks} settimane
-          </button>
+        {profile.targetKg !== profile.weightKg && (
+          <>
+            <button
+              type="button"
+              onClick={() => setPaceOpen(!paceOpen)}
+              aria-expanded={paceOpen}
+              className="h-11 rounded-full border-[1.5px] border-brand font-extrabold text-brand"
+            >
+              {paceOpen ? "Chiudi" : `Ritmo ${paceName}: cambialo`}
+            </button>
+            {paceOpen && (
+              <PacePicker
+                base={profile}
+                value={{ pace: profile.pace ?? "custom", weeks: profile.weeks }}
+                onChange={(choice) => saveProfile(withPace(profile, choice))}
+              />
+            )}
+          </>
         )}
       </Card>
 

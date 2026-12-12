@@ -1,7 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
-import { ACTIVITIES, generatePlan, SLOTS, type DayPlan, type DietPlan, type DietProfile, type SlotId } from "./diet";
+import { ACTIVITIES, generatePlan, PACES, SLOTS, type DayPlan, type DietPlan, type DietProfile, type SlotId } from "./diet";
 import { getRecipe } from "./school/catalog";
 
 /** The user's diet (profile, weekly plan, ticked shopping items), kept in this browser. */
@@ -29,7 +29,8 @@ export function isProfile(p: unknown): p is DietProfile {
     isNum(o.weightKg, 30, 300) &&
     isNum(o.targetKg, 30, 300) &&
     isNum(o.weeks, 1, 260) &&
-    ACTIVITIES.some((a) => a.id === o.activity)
+    ACTIVITIES.some((a) => a.id === o.activity) &&
+    (o.pace === undefined || o.pace === "custom" || PACES.some((x) => x.id === o.pace))
   );
 }
 
