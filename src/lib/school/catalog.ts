@@ -1,8 +1,9 @@
+import { cucinaLeggera } from "./courses/cucina-leggera";
 import { fondamenti } from "./courses/fondamenti";
 import type { Course, Lesson, Recipe, Technique, TechniqueId } from "./types";
 
 /** Add new courses here. Order is the order shown in the school. */
-export const COURSES: Course[] = [fondamenti];
+export const COURSES: Course[] = [fondamenti, cucinaLeggera];
 
 export const TECHNIQUES: Technique[] = [
   { id: "coltello", name: "Tagli col coltello", short: "Brunoise, julienne, dadolata" },
@@ -16,6 +17,7 @@ export const TECHNIQUES: Technique[] = [
   { id: "forno", name: "Forno", short: "Arrosti e verdure croccanti" },
   { id: "impasti", name: "Impasti", short: "Pasta fresca e gnocchi" },
   { id: "vapore-cartoccio", name: "Vapore e cartoccio", short: "Cotture leggere" },
+  { id: "a-crudo", name: "A crudo", short: "Yogurt, insalate, creme" },
 ];
 
 export type RecipeRef = { recipe: Recipe; lesson: Lesson; course: Course };

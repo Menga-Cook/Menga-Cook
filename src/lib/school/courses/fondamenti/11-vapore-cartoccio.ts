@@ -20,6 +20,8 @@ export const vaporeCartoccio: Lesson = {
   recipes: [
     {
       slug: "branzino-al-cartoccio",
+      dish: "secondo",
+      dietMeals: ["cena"],
       title: "Branzino al cartoccio",
       intro: "Pesce intero, pomodorini, olive e erbe chiusi in un cartoccio: si prepara in 10 minuti e il forno fa il resto.",
       technique: "vapore-cartoccio",
@@ -73,6 +75,7 @@ export const vaporeCartoccio: Lesson = {
     },
     {
       slug: "verdure-al-vapore",
+      dish: "contorno",
       title: "Verdure al vapore con salsa allo yogurt",
       intro:
         "Un piatto leggero che insegna a cuocere verdure diverse insieme, ognuna al suo punto, mantenendo colore e croccantezza.",

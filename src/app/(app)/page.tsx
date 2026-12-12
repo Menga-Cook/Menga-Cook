@@ -4,11 +4,14 @@ import Link from "next/link";
 import { ChefHatIcon, ChevronIcon } from "@/components/icons";
 import { usePantry } from "@/lib/pantry-store";
 import { daysUntil, todayIso } from "@/lib/pantry";
-
-const COURSES = ["Primo", "Secondo", "Dal mondo"];
+import { computeTargets } from "@/lib/diet";
+import { useDiet } from "@/lib/diet-store";
+import { TodayMenu } from "./today-menu";
 
 export default function OggiPage() {
   const items = usePantry();
+  const diet = useDiet();
+  const dailyKcal = diet ? computeTargets(diet.profile).dailyKcal : 0;
   const today = todayIso();
   const soon = (items ?? []).filter((i) => daysUntil(i.expires_on, today) <= 2);
   const dateLabel =
@@ -48,30 +51,23 @@ export default function OggiPage() {
         </Link>
       )}
 
-      <section
-        aria-labelledby="menu-title"
-        className="flex flex-col gap-3 rounded-md border border-line bg-card px-5 pt-5 pb-4 shadow-[0_2px_0_var(--color-line)]"
+      <TodayMenu />
+
+      <Link
+        href="/dieta"
+        className="flex items-center gap-3 rounded-2xl border-[1.5px] border-basil bg-card px-4 py-3"
       >
-        <div className="text-center">
-          <h2 id="menu-title" className="text-[11px] font-extrabold tracking-[0.2em] text-basil uppercase">
-            Il menu di oggi
-          </h2>
-          <p className="font-display text-[15px] text-muted italic">pensato con quello che hai in frigo</p>
-        </div>
-        {COURSES.map((course) => (
-          <div key={course} className="flex flex-col gap-1 border-t border-line-soft py-2">
-            <span className="text-[11px] font-extrabold tracking-[0.12em] text-brand uppercase">{course}</span>
-            <span className="flex items-baseline gap-1.5">
-              <span className="h-4 w-2/5 rounded bg-line-soft" aria-hidden="true" />
-              <span className="flex-1 -translate-y-1 border-b-[1.5px] border-dotted border-[#b9a58a]" aria-hidden="true" />
-              <span className="text-xs font-bold text-muted">kcal</span>
-            </span>
-          </div>
-        ))}
-        <p className="border-t border-line-soft pt-3 text-center text-sm text-muted">
-          Le ricette arrivano nel prossimo passo: qui vedrai ogni giorno tre piatti scelti per te.
-        </p>
-      </section>
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-basil-soft text-2xl" aria-hidden="true">
+          🥗
+        </span>
+        <span className="flex-1">
+          <span className="block text-xs text-muted">{diet ? `${dailyKcal} kcal al giorno` : "Età, peso e obiettivo"}</span>
+          <span className="block font-display text-[17px] leading-tight font-bold">
+            {diet ? "La tua dieta della settimana" : "Crea la tua dieta personalizzata"}
+          </span>
+        </span>
+        <ChevronIcon size={18} className="text-muted" />
+      </Link>
 
       <Link
         href="/cerca/ingrediente"
@@ -96,7 +92,7 @@ export default function OggiPage() {
         </span>
         <span className="flex-1">
           <span className="block text-xs opacity-85">Scuola di cucina</span>
-          <span className="block font-display text-[17px]">Corso base: 11 tecniche, 23 ricette</span>
+          <span className="block font-display text-[17px]">Corso base e cucina leggera</span>
         </span>
         <ChevronIcon size={18} />
       </Link>

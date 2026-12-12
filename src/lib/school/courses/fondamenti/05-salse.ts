@@ -24,6 +24,7 @@ export const salse: Lesson = {
   recipes: [
     {
       slug: "sugo-di-pomodoro-e-basilico",
+      dish: "base",
       title: "Sugo di pomodoro e basilico",
       intro: "La salsa che regge metà della cucina italiana. Imparala bene una volta e diventerà la base di decine di piatti.",
       technique: "salse",
@@ -70,6 +71,7 @@ export const salse: Lesson = {
     },
     {
       slug: "besciamella",
+      dish: "base",
       title: "Besciamella",
       intro: "Salsa vellutata per lasagne, cannelloni, verdure gratinate e croque monsieur. Senza grumi, garantito, se rispetti le temperature.",
       technique: "salse",
@@ -119,6 +121,7 @@ export const salse: Lesson = {
     },
     {
       slug: "pasta-al-salmone",
+      dish: "primo",
       title: "Pasta al salmone",
       intro:
         "Un classico veloce da tutti i giorni: salmone affumicato, un velo di panna e l'acqua di cottura per una salsa cremosa ma leggera. Pronta nel tempo di cuocere la pasta.",

@@ -27,6 +27,7 @@ export const bollitura: Lesson = {
   recipes: [
     {
       slug: "spaghetti-aglio-olio-peperoncino",
+      dish: "primo",
       title: "Spaghetti aglio, olio e peperoncino",
       intro:
         "Pochi ingredienti, nessun posto dove nascondersi. È la lezione perfetta sulla cottura della pasta e su come l'acqua di cottura trasforma l'olio in una salsa cremosa.",
@@ -94,6 +95,8 @@ export const bollitura: Lesson = {
     },
     {
       slug: "uova-sode-e-barzotte",
+      dish: "secondo",
+      dietMeals: ["spuntino"],
       title: "Uova alla coque, barzotte e sode",
       intro:
         "Tre risultati diversi dallo stesso uovo, cambiando solo il tempo. Imparare a controllare il tempo di bollitura ti serve per insalate, antipasti e colazioni.",

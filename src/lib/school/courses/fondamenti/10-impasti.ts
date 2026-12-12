@@ -24,6 +24,7 @@ export const impasti: Lesson = {
   recipes: [
     {
       slug: "tagliatelle-all-uovo",
+      dish: "primo",
       title: "Tagliatelle all'uovo fatte a mano",
       intro: "Farina, uova e un mattarello. La sfoglia tirata a mano è un rito della cucina emiliana e una grande lezione sul glutine.",
       technique: "impasti",
@@ -72,6 +73,7 @@ export const impasti: Lesson = {
     },
     {
       slug: "gnocchi-di-patate",
+      dish: "primo",
       title: "Gnocchi di patate",
       intro: "Morbidi e leggeri, con il minimo di farina. Il segreto sta nella scelta delle patate e nel lavorare l'impasto il meno possibile.",
       technique: "impasti",
