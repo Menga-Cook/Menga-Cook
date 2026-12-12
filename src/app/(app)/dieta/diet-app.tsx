@@ -11,6 +11,8 @@ import {
   formatKg,
   foodFilter,
   formatPortions,
+  freeAlternatives,
+  FREE_CHOICE,
   planDay,
   todayIndex,
   type PlannedSlot,
@@ -211,10 +213,12 @@ function Fact({ label, value, strong = false }: { label: string; value: string; 
 
 function SlotCard({ planned, day, excluded, filter }: { planned: PlannedSlot; day: number; excluded: string[]; filter: FoodFilter }) {
   const [open, setOpen] = useState(false);
-  const { slot, dishes, kcal } = planned;
+  const { slot, dishes, kcal, free } = planned;
   const main = dishes[0];
-  const alts = alternatives(slot.id, main?.recipe.slug ?? "", excluded, filter);
-  if (!main) {
+  const current = main?.recipe.slug ?? "";
+  const alts = free ? freeAlternatives(slot.id, current, excluded, filter) : alternatives(slot.id, current, excluded, filter);
+
+  if (!main && !free) {
     return (
       <li className="rounded-md border border-dashed border-line bg-card px-4 py-3 text-sm text-muted">
         <span className="block text-[11px] font-extrabold tracking-[0.12em] text-brand uppercase">{slot.label}</span>
@@ -224,36 +228,57 @@ function SlotCard({ planned, day, excluded, filter }: { planned: PlannedSlot; da
   }
 
   return (
-    <li className="rounded-md border border-line bg-card px-4 py-3 shadow-[0_2px_0_var(--color-line)]">
+    <li
+      className={`rounded-md border px-4 py-3 shadow-[0_2px_0_var(--color-line)] ${free ? "border-sun bg-sun-soft" : "border-line bg-card"}`}
+    >
       <div className="flex items-baseline justify-between gap-2">
-        <span className="text-[11px] font-extrabold tracking-[0.12em] text-brand uppercase">{slot.label}</span>
-        <span className="text-xs font-bold text-muted">~{kcal} kcal</span>
+        <span className="text-[11px] font-extrabold tracking-[0.12em] text-brand uppercase">
+          {slot.label}
+          {free && <span className="ml-2 rounded-full bg-sun px-2 py-0.5 text-[10px] text-ink">🎉 pasto libero</span>}
+        </span>
+        {main && <span className="text-xs font-bold text-muted">~{kcal} kcal</span>}
       </div>
-      <ul className="mt-1 flex flex-col gap-1">
-        {dishes.map((d, i) => (
-          <li key={d.recipe.slug}>
-            <Link href={`/scuola/ricette/${d.recipe.slug}`} className="flex items-center gap-2">
-              <span className="min-w-0 flex-1">
-                <span className={`block leading-tight ${i === 0 ? "font-display text-lg font-bold" : "text-[15px]"}`}>
-                  {i > 0 && "+ "}
-                  {d.recipe.title}
+      {main ? (
+        <ul className="mt-1 flex flex-col gap-1">
+          {dishes.map((d, i) => (
+            <li key={d.recipe.slug}>
+              <Link href={`/scuola/ricette/${d.recipe.slug}`} className="flex items-center gap-2">
+                <span className="min-w-0 flex-1">
+                  <span className={`block leading-tight ${i === 0 ? "font-display text-lg font-bold" : "text-[15px]"}`}>
+                    {i > 0 && "+ "}
+                    {d.recipe.title}
+                  </span>
+                  <span className="block text-xs text-muted">
+                    {formatPortions(d.portions)} · {d.kcal} kcal
+                  </span>
                 </span>
-                <span className="block text-xs text-muted">
-                  {formatPortions(d.portions)} · {d.kcal} kcal
-                </span>
-              </span>
-              <ChevronIcon size={16} className="shrink-0 text-muted" />
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <div className="mt-2 flex gap-4 border-t border-line-soft pt-2 text-sm font-bold">
+                <ChevronIcon size={16} className="shrink-0 text-muted" />
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-1 font-display text-lg leading-tight font-bold">Decidi tu cosa mangiare</p>
+      )}
+      {free && (
+        <p className="mt-1 text-xs text-muted">
+          Una volta a settimana ci sta: goditelo senza pesare nulla, il resto della settimana compensa.
+        </p>
+      )}
+      <div className="mt-2 flex flex-wrap gap-x-4 gap-y-1 border-t border-line-soft pt-2 text-sm font-bold">
         <button type="button" onClick={() => setOpen(!open)} aria-expanded={open} className="text-brand">
           {open ? "Chiudi" : "Cambia piatto"}
         </button>
-        <button type="button" onClick={() => excludeDish(main.recipe.slug)} className="text-muted">
-          Non mi piace
-        </button>
+        {free && main && (
+          <button type="button" onClick={() => swapDish(day, slot.id, FREE_CHOICE)} className="text-muted">
+            Decido io
+          </button>
+        )}
+        {main && (
+          <button type="button" onClick={() => excludeDish(main.recipe.slug)} className="text-muted">
+            Non mi piace
+          </button>
+        )}
       </div>
       {open && (
         <ul className="mt-2 flex flex-col gap-1.5">

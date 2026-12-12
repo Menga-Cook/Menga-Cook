@@ -1,7 +1,7 @@
 import { recipeAllowed, type AllergenId, type FoodFilter } from "./allergens";
 import { inPantry, normalize } from "./ingredient-ideas";
 import { allRecipes, formatQty, getRecipe } from "./school/catalog";
-import type { MealType, Recipe } from "./school/types";
+import type { DishType, MealType, Recipe } from "./school/types";
 
 /**
  * Diet maths and weekly plan. Everything here is pure, so it is tested
@@ -54,6 +54,8 @@ export type DietProfile = {
   allergies?: AllergenId[];
   /** Other foods the user doesn't eat, as typed ("funghi"). */
   avoid?: string[];
+  /** Free meals a week (0–2); undefined means 1. */
+  freeMeals?: number;
 };
 
 export function foodFilter(p: Pick<DietProfile, "allergies" | "avoid">): FoodFilter {
@@ -189,7 +191,60 @@ export type SlotId = "colazione" | "spuntino" | "pranzo" | "merenda" | "cena";
 /** Light side dishes added next to a second course at lunch and dinner. */
 export const SIDES = ["verdure-al-vapore", "zucchine-trifolate", "insalata-di-finocchi-e-arance"];
 
-export type DayPlan = Record<SlotId, string>;
+/** A slot holds a recipe slug, FREE_CHOICE ("decido io") or "" (nothing fits the exclusions). */
+export type DayPlan = Record<SlotId, string> & {
+  /** Free meals of the day: no calorie scaling, anything goes. */
+  liberi?: SlotId[];
+};
+
+export const FREE_CHOICE = "libero";
+
+/** Where free meals go: first Sunday lunch, then Saturday dinner. */
+export const FREE_POSITIONS: { day: number; slot: SlotId }[] = [
+  { day: 6, slot: "pranzo" },
+  { day: 5, slot: "cena" },
+];
+
+/** The free-meal dish proposed first, if the user can eat it. */
+const FIRST_TREAT = "tagliatelle-al-ragu";
+
+/** Dishes that fit each meal when a recipe isn't tagged for the diet. */
+const MEAL_DISHES: Record<MealType, DishType[]> = {
+  colazione: ["colazione"],
+  spuntino: ["spuntino"],
+  pranzo: ["primo", "piatto-unico", "secondo"],
+  cena: ["secondo", "piatto-unico", "primo"],
+};
+
+/** Highest kcal per serving for an everyday (not free) meal. */
+const KCAL_CAP: Record<MealType, number> = { colazione: 400, spuntino: 250, pranzo: 650, cena: 520 };
+
+/**
+ * Any recipe of the app fits an everyday meal when it is tagged for it or
+ * when it is the right kind of dish, not fried, within the calorie cap.
+ */
+export function fitsMeal(r: Recipe, meal: MealType): boolean {
+  if (!r.kcalPerServing) return false;
+  if (r.dietMeals?.includes(meal)) return true;
+  if (!r.dish || !MEAL_DISHES[meal].includes(r.dish)) return false;
+  return r.technique !== "frittura" && r.kcalPerServing <= KCAL_CAP[meal];
+}
+
+/** Richer dishes for the free meals: the main courses not tagged as light. */
+export function treatRecipes(filter: FoodFilter = {}, excluded: string[] = []): Recipe[] {
+  return allRecipes()
+    .map((r) => r.recipe)
+    .filter(
+      (r) =>
+        r.kcalPerServing &&
+        r.dish &&
+        ["primo", "piatto-unico", "secondo"].includes(r.dish) &&
+        !r.dietMeals?.length &&
+        !excluded.includes(r.slug) &&
+        recipeAllowed(r, filter),
+    )
+    .sort((a, b) => Number(b.slug === FIRST_TREAT) - Number(a.slug === FIRST_TREAT) || a.title.localeCompare(b.title, "it"));
+}
 
 export type DietPlan = {
   days: DayPlan[];
@@ -200,7 +255,7 @@ export type DietPlan = {
 export function dietRecipes(meal: MealType, excluded: string[] = [], filter: FoodFilter = {}): Recipe[] {
   return allRecipes()
     .map((r) => r.recipe)
-    .filter((r) => r.dietMeals?.includes(meal) && r.kcalPerServing && !excluded.includes(r.slug) && recipeAllowed(r, filter));
+    .filter((r) => fitsMeal(r, meal) && !excluded.includes(r.slug) && recipeAllowed(r, filter));
 }
 
 /** Small deterministic PRNG, so a seed always gives the same week. */
@@ -224,7 +279,7 @@ function shuffle<T>(list: T[], rand: () => number): T[] {
 }
 
 /** A varied week: each dish comes back as late as possible and lunch never equals dinner. */
-export function generatePlan(seed: number, excluded: string[] = [], filter: FoodFilter = {}): DietPlan {
+export function generatePlan(seed: number, excluded: string[] = [], filter: FoodFilter = {}, freeMeals = 1): DietPlan {
   const rand = rng(seed);
   const queues = new Map<SlotId, string[]>();
   const next = (slot: SlotId, avoid: string[]): string => {
@@ -254,6 +309,12 @@ export function generatePlan(seed: number, excluded: string[] = [], filter: Food
     const cena = next("cena", [pranzo]);
     days.push({ colazione, spuntino, pranzo, merenda, cena });
   }
+  const treats = treatRecipes(filter, excluded).map((r) => r.slug);
+  const rest = shuffle(treats.slice(1), rand);
+  FREE_POSITIONS.slice(0, Math.max(0, Math.min(2, freeMeals))).forEach(({ day, slot }, i) => {
+    const pick = (i === 0 ? treats[0] : rest.find((s) => s !== treats[0])) ?? FREE_CHOICE;
+    days[day] = { ...days[day], [slot]: pick, liberi: [...(days[day].liberi ?? []), slot] };
+  });
   return { days, excluded };
 }
 
@@ -264,7 +325,14 @@ export type PlannedDish = {
   kcal: number;
 };
 
-export type PlannedSlot = { slot: (typeof SLOTS)[number]; target: number; dishes: PlannedDish[]; kcal: number };
+export type PlannedSlot = {
+  slot: (typeof SLOTS)[number];
+  target: number;
+  dishes: PlannedDish[];
+  kcal: number;
+  /** Free meal: one normal portion, calories not counted against the plan. */
+  free: boolean;
+};
 
 function portionsFor(kcalTarget: number, perServing: number): number {
   const p = Math.round((kcalTarget / perServing) * 4) / 4;
@@ -272,12 +340,23 @@ function portionsFor(kcalTarget: number, perServing: number): number {
 }
 
 /** The dishes of one slot with portions sized to the day's calories. */
-export function planSlot(slotId: SlotId, slug: string, dailyKcal: number, dayIndex: number, filter: FoodFilter = {}): PlannedSlot {
+export function planSlot(
+  slotId: SlotId,
+  slug: string,
+  dailyKcal: number,
+  dayIndex: number,
+  filter: FoodFilter = {},
+  free = false,
+): PlannedSlot {
   const slot = SLOTS.find((s) => s.id === slotId)!;
   const target = dailyKcal * slot.share;
-  const found = slug ? getRecipe(slug)?.recipe : undefined;
+  const found = slug && slug !== FREE_CHOICE ? getRecipe(slug)?.recipe : undefined;
   const main = found && recipeAllowed(found, filter) ? found : undefined;
   const dishes: PlannedDish[] = [];
+  if (free) {
+    if (main?.kcalPerServing) dishes.push({ recipe: main, portions: 1, kcal: main.kcalPerServing });
+    return { slot, target: Math.round(target), dishes, kcal: dishes.reduce((n, d) => n + d.kcal, 0), free };
+  }
   if (main?.kcalPerServing) {
     let left = target;
     if (main.dish === "secondo" && (slot.meal === "pranzo" || slot.meal === "cena")) {
@@ -291,11 +370,11 @@ export function planSlot(slotId: SlotId, slug: string, dailyKcal: number, dayInd
     const portions = portionsFor(left, main.kcalPerServing);
     dishes.unshift({ recipe: main, portions, kcal: Math.round(portions * main.kcalPerServing) });
   }
-  return { slot, target: Math.round(target), dishes, kcal: dishes.reduce((n, d) => n + d.kcal, 0) };
+  return { slot, target: Math.round(target), dishes, kcal: dishes.reduce((n, d) => n + d.kcal, 0), free };
 }
 
 export function planDay(day: DayPlan, dailyKcal: number, dayIndex: number, filter: FoodFilter = {}): PlannedSlot[] {
-  return SLOTS.map((s) => planSlot(s.id, day[s.id], dailyKcal, dayIndex, filter));
+  return SLOTS.map((s) => planSlot(s.id, day[s.id], dailyKcal, dayIndex, filter, day.liberi?.includes(s.id) ?? false));
 }
 
 /** Other dishes for the same meal, closest in calories first. */
@@ -305,6 +384,13 @@ export function alternatives(slotId: SlotId, current: string, excluded: string[]
   return dietRecipes(meal, excluded, filter)
     .filter((r) => r.slug !== current)
     .sort((a, b) => Math.abs((a.kcalPerServing ?? 0) - kcal) - Math.abs((b.kcalPerServing ?? 0) - kcal));
+}
+
+/** For a free meal: the richer dishes first, then every everyday option. */
+export function freeAlternatives(slotId: SlotId, current: string, excluded: string[] = [], filter: FoodFilter = {}): Recipe[] {
+  const meal = SLOTS.find((s) => s.id === slotId)!.meal;
+  const seen = new Set<string>([current]);
+  return [...treatRecipes(filter, excluded), ...dietRecipes(meal, excluded, filter)].filter((r) => !seen.has(r.slug) && seen.add(r.slug));
 }
 
 export function formatPortions(p: number): string {
@@ -351,9 +437,14 @@ export function shoppingList(plan: DietPlan, dailyKcal: number, pantryNames: str
   const map = new Map<string, ShoppingItem>();
   plan.days.forEach((day, d) => {
     for (const s of planDay(day, dailyKcal, d, filter)) {
-      for (const dish of s.dishes) {
-        const { recipe, portions } = dish;
+      const add = (recipe: Recipe, portions: number) => {
         for (const ing of recipe.ingredients) {
+          // "Ragù alla bolognese, 4 porzioni": buy what the ragù is made of.
+          const sub = ing.unit === "porzioni" && ing.qty ? allRecipes().find((r) => r.recipe.title === ing.name)?.recipe : undefined;
+          if (sub) {
+            add(sub, (ing.qty! * portions) / recipe.servings);
+            continue;
+          }
           const name = ing.name;
           const n = normalize(name).replace(/\s+fresc(o|a|i|he)$/, "");
           if (/^(sale|pepe)\b/.test(n) || /^acqua( calda| fredda)?$/.test(n)) continue;
@@ -364,7 +455,8 @@ export function shoppingList(plan: DietPlan, dailyKcal: number, pantryNames: str
           if (!item.usedIn.includes(recipe.title)) item.usedIn.push(recipe.title);
           map.set(key, item);
         }
-      }
+      };
+      for (const dish of s.dishes) add(dish.recipe, dish.portions);
     }
   });
   // An ingredient listed both with and without quantity: keep the measured one.

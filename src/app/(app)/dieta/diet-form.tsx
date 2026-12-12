@@ -15,10 +15,11 @@ type Draft = Record<"age" | "heightCm" | "weightKg" | "targetKg", string> & {
   choice: PaceChoice;
   allergies: AllergenId[];
   avoid: string;
+  freeMeals: number;
 };
 
 function toDraft(p?: DietProfile): Draft {
-  if (!p) return { sex: "", age: "", heightCm: "", weightKg: "", targetKg: "", activity: "leggera", choice: { pace: "equilibrata", weeks: 12 }, allergies: [], avoid: "" };
+  if (!p) return { sex: "", age: "", heightCm: "", weightKg: "", targetKg: "", activity: "leggera", choice: { pace: "equilibrata", weeks: 12 }, allergies: [], avoid: "", freeMeals: 1 };
   return {
     sex: p.sex,
     age: String(p.age),
@@ -30,6 +31,7 @@ function toDraft(p?: DietProfile): Draft {
     choice: { pace: p.pace ?? "custom", weeks: p.weeks },
     allergies: p.allergies ?? [],
     avoid: (p.avoid ?? []).join(", "),
+    freeMeals: p.freeMeals ?? 1,
   };
 }
 
@@ -51,7 +53,7 @@ function readBody(d: Draft): { body?: Body; error?: string } {
   if (!(weightKg >= 35 && weightKg <= 300)) return { error: "Inserisci il peso attuale in kg." };
   if (!(targetKg >= 35 && targetKg <= 300)) return { error: "Inserisci il peso che vuoi raggiungere in kg." };
   return {
-    body: { sex: d.sex, age: Math.round(age), heightCm, weightKg, targetKg, activity: d.activity, allergies: d.allergies, avoid: parseAvoid(d.avoid) },
+    body: { sex: d.sex, age: Math.round(age), heightCm, weightKg, targetKg, activity: d.activity, allergies: d.allergies, avoid: parseAvoid(d.avoid), freeMeals: d.freeMeals },
   };
 }
 
@@ -162,6 +164,22 @@ export function DietForm({
           <input value={d.avoid} onChange={(e) => set({ avoid: e.target.value })} placeholder="Es. funghi, peperoni, cipolla" className={field} />
         </label>
         <p className="text-xs text-muted">I piatti con questi ingredienti non ti verranno mai proposti. Controlla sempre le etichette dei prodotti che compri.</p>
+      </fieldset>
+
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 text-sm font-bold">Pasti liberi a settimana</legend>
+        <div className="flex gap-2">
+          {[0, 1, 2].map((n) => (
+            <button key={n} type="button" className={chip(d.freeMeals === n)} aria-pressed={d.freeMeals === n} onClick={() => set({ freeMeals: n })}>
+              {n === 0 ? "Nessuno" : n}
+            </button>
+          ))}
+        </div>
+        <p className="text-xs text-muted">
+          {d.freeMeals === 0
+            ? "Nessun pasto libero: tutti i pasti seguono le calorie."
+            : `Domenica a pranzo${d.freeMeals === 2 ? " e sabato a cena" : ""} ti propongo un piatto più ricco, come le tagliatelle al ragù, oppure decidi tu.`}
+        </p>
       </fieldset>
 
       <fieldset className="flex flex-col gap-1.5">
