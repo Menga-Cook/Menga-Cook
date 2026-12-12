@@ -25,6 +25,8 @@ export const rosolatura: Lesson = {
   recipes: [
     {
       slug: "petto-di-pollo-in-padella-al-limone",
+      dish: "secondo",
+      dietMeals: ["pranzo", "cena"],
       title: "Petto di pollo in padella al limone",
       intro:
         "Il petto di pollo ha fama di essere asciutto: con una buona rosolatura e un fondo sciolto col limone diventa succoso e saporito in un quarto d'ora.",
@@ -82,6 +84,7 @@ export const rosolatura: Lesson = {
     },
     {
       slug: "zucchine-trifolate",
+      dish: "contorno",
       title: "Zucchine trifolate",
       intro:
         "Un contorno semplice che insegna a saltare le verdure: fuoco vivace, padella larga e zucchine che restano sode con qualche punto dorato.",

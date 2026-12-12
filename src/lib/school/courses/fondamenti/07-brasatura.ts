@@ -25,6 +25,7 @@ export const brasatura: Lesson = {
   recipes: [
     {
       slug: "spezzatino-con-patate",
+      dish: "secondo",
       title: "Spezzatino di manzo con patate",
       intro: "Il piatto unico della domenica. Insegna la rosolatura a più riprese e la cottura lenta che rende la carne morbidissima.",
       technique: "brasatura",
@@ -85,6 +86,7 @@ export const brasatura: Lesson = {
     },
     {
       slug: "ragu-alla-bolognese",
+      dish: "base",
       title: "Ragù alla bolognese",
       intro:
         "Un grande classico basato sulla cottura lunga. La nostra versione segue le proporzioni della ricetta depositata dall'Accademia Italiana della Cucina a Bologna.",

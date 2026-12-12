@@ -22,6 +22,7 @@ export const emulsioni: Lesson = {
   recipes: [
     {
       slug: "maionese-fatta-in-casa",
+      dish: "base",
       title: "Maionese fatta in casa",
       intro: "Una salsa che sembra magia: un tuorlo e un bicchiere d'olio diventano una crema soda. Con il frullatore a immersione bastano 30 secondi.",
       technique: "emulsioni",
@@ -68,6 +69,7 @@ export const emulsioni: Lesson = {
     },
     {
       slug: "cacio-e-pepe",
+      dish: "primo",
       title: "Spaghetti cacio e pepe",
       intro:
         "Tre ingredienti e una tecnica precisa. La crema di pecorino si forma solo con la giusta temperatura e l'amido dell'acqua di cottura: è l'esame di maturità delle emulsioni.",

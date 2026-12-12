@@ -28,6 +28,16 @@ export default function CercaPage() {
         </span>
         <ChevronIcon size={18} />
       </Link>
+      <Link href="/dieta" className="flex items-center gap-3 rounded-2xl border-[1.5px] border-basil bg-card px-4 py-3">
+        <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-basil-soft text-2xl" aria-hidden="true">
+          🥗
+        </span>
+        <span className="flex-1">
+          <span className="block text-xs text-muted">Piatti leggeri con le calorie giuste</span>
+          <span className="block font-display text-[17px] leading-tight font-bold">La tua dieta della settimana</span>
+        </span>
+        <ChevronIcon size={18} className="text-muted" />
+      </Link>
       <RecipeBrowser />
     </div>
   );

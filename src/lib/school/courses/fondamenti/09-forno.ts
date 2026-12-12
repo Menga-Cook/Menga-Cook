@@ -21,6 +21,7 @@ export const forno: Lesson = {
   recipes: [
     {
       slug: "patate-al-forno-croccanti",
+      dish: "contorno",
       title: "Patate al forno croccanti",
       intro:
         "Croccanti fuori e cremose dentro grazie a una breve sbollentatura: l'amido in superficie crea una crosticina irresistibile.",
@@ -68,6 +69,7 @@ export const forno: Lesson = {
     },
     {
       slug: "pollo-arrosto",
+      dish: "secondo",
       title: "Pollo arrosto al limone e rosmarino",
       intro: "Un pollo intero con la pelle croccante e la carne succosa. Una volta capita la tecnica, è uno dei piatti più facili e scenografici.",
       technique: "forno",

@@ -26,6 +26,7 @@ export const brodiRisotti: Lesson = {
   recipes: [
     {
       slug: "brodo-vegetale",
+      dish: "base",
       title: "Brodo vegetale",
       intro:
         "Il brodo di casa, molto più buono dei dadi. Serve per risotti, minestre e per allungare sughi e brasati.",
@@ -74,6 +75,7 @@ export const brodiRisotti: Lesson = {
     },
     {
       slug: "risotto-alla-parmigiana",
+      dish: "primo",
       title: "Risotto alla parmigiana",
       intro:
         "Il risotto più semplice è anche la lezione più completa: tostatura, cottura a mestoli e mantecatura, senza altri ingredienti a distrarre.",

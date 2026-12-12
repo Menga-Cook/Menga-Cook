@@ -26,6 +26,7 @@ export const frittura: Lesson = {
   recipes: [
     {
       slug: "cotoletta-alla-milanese",
+      dish: "secondo",
       title: "Cotoletta alla milanese",
       intro:
         "La costoletta di vitello con l'osso impanata e fritta nel burro. Insegna l'impanatura e la frittura in poco grasso, girando una sola volta.",
@@ -81,6 +82,7 @@ export const frittura: Lesson = {
     },
     {
       slug: "verdure-in-pastella",
+      dish: "contorno",
       title: "Verdure in pastella croccante",
       intro: "Zucchine, peperoni, cipolle e fiori di zucca in una pastella leggera, croccante anche da tiepida.",
       technique: "frittura",

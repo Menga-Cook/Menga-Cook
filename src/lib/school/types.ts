@@ -18,7 +18,8 @@ export type TechniqueId =
   | "frittura"
   | "forno"
   | "impasti"
-  | "vapore-cartoccio";
+  | "vapore-cartoccio"
+  | "a-crudo";
 
 export type Technique = {
   id: TechniqueId;
@@ -26,6 +27,12 @@ export type Technique = {
   /** One line shown in lists. */
   short: string;
 };
+
+/** The meals of a diet day a recipe can fill. */
+export type MealType = "colazione" | "spuntino" | "pranzo" | "cena";
+
+/** Where the dish sits in an Italian menu; "base" is a preparation used in other recipes. */
+export type DishType = "colazione" | "spuntino" | "primo" | "secondo" | "piatto-unico" | "contorno" | "base";
 
 export type Difficulty = "facile" | "media" | "impegnativa";
 
@@ -66,6 +73,9 @@ export type Recipe = {
   cookMinutes: number;
   /** Rough estimate per serving. */
   kcalPerServing?: number;
+  dish?: DishType;
+  /** Light dish the diet plan can propose for these meals (needs kcalPerServing). */
+  dietMeals?: MealType[];
   equipment: string[];
   ingredients: Ingredient[];
   steps: Step[];

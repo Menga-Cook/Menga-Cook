@@ -28,6 +28,7 @@ export const coltello: Lesson = {
   recipes: [
     {
       slug: "soffritto-classico",
+      dish: "base",
       title: "Soffritto classico",
       intro:
         "La base di sughi, ragù, minestre e risotti. Allenarsi sul soffritto vuol dire esercitarsi sulla brunoise di cipolla, carota e sedano e imparare il primo fuoco dolce.",
@@ -91,6 +92,8 @@ export const coltello: Lesson = {
     },
     {
       slug: "minestrone-di-verdure",
+      dish: "primo",
+      dietMeals: ["pranzo", "cena"],
       title: "Minestrone di verdure",
       intro:
         "Un piatto che è anche un esercizio di taglio: tante verdure diverse, tutte a dadini della stessa misura, così cuociono insieme e ogni cucchiaiata è completa.",
