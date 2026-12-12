@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { keywords, nameMatches, QUICK_PICKS, suggestRecipes, suggestWithFallback } from "./ingredient-ideas";
+import { inPantry, keywords, nameMatches, QUICK_PICKS, suggestRecipes, suggestWithFallback } from "./ingredient-ideas";
 import { parseIdeas } from "./recipe-ideas-ai";
 
 describe("nameMatches", () => {
@@ -39,6 +39,18 @@ describe("suggestRecipes", () => {
     const withPantry = suggestRecipes("salmone", first.missing).find((s) => s.ref.recipe.slug === first.ref.recipe.slug);
     expect(withPantry?.missing).toEqual([]);
   });
+  it("lists the chosen ingredient as missing when you'd buy it", () => {
+    const bought = suggestRecipes("salmone", [], { haveIt: false });
+    expect(bought.length).toBe(suggestRecipes("salmone").length);
+    for (const s of bought) expect(s.have.some((h) => /salmone/i.test(h))).toBe(false);
+    expect(bought.some((s) => s.missing.some((m) => /salmone/i.test(m)))).toBe(true);
+  });
+  it("still counts the pantry when you'd buy the ingredient", () => {
+    const [first] = suggestRecipes("salmone", [], { haveIt: false });
+    const others = first.missing.filter((m) => !/salmone/i.test(m));
+    const again = suggestRecipes("salmone", others, { haveIt: false }).find((s) => s.ref.recipe.slug === first.ref.recipe.slug);
+    expect(again?.missing.every((m) => /salmone/i.test(m))).toBe(true);
+  });
   it("every quick pick has at least one recipe", () => {
     for (const pick of QUICK_PICKS) expect(suggestRecipes(pick).length, pick).toBeGreaterThan(0);
   });
@@ -53,6 +65,14 @@ describe("parseIdeas", () => {
       JSON.stringify({ ideas: [{ title: "Frittata", intro: "x", minutes: 15, ingredients: ["4 uova", ""], steps: ["Sbatti"] }, { title: "" }] }),
     );
     expect(ideas).toEqual([{ title: "Frittata", intro: "x", minutes: 15, ingredients: ["4 uova"], steps: ["Sbatti"] }]);
+  });
+});
+
+describe("inPantry", () => {
+  it("matches singular and plural, with or without extra words", () => {
+    expect(inPantry("Zucchine", ["Zucchina", "Latte"])).toBe(true);
+    expect(inPantry("pollo", ["Petto di pollo"])).toBe(true);
+    expect(inPantry("Salmone", ["Latte"])).toBe(false);
   });
 });
 

@@ -81,7 +81,7 @@ export default function OggiPage() {
           🥕
         </span>
         <span className="flex-1">
-          <span className="block text-xs opacity-90">Hai un ingrediente?</span>
+          <span className="block text-xs opacity-90">Hai in mente un ingrediente?</span>
           <span className="block font-display text-[17px] leading-tight font-bold">Ti dico cosa cucinarci</span>
         </span>
         <ChevronIcon size={18} />
