@@ -39,9 +39,10 @@ La persona ti dà un ingrediente e vuole idee per usarlo. Proponi 3 ricette dive
 - Dosi per 2 persone, passaggi brevi (al massimo 7), linguaggio semplice.
 - Scrivi in italiano. Ricette vere e collaudate, niente abbinamenti strani.`;
 
-export function ideasPrompt(ingredient: string, pantry: string[]): string {
-  const have = pantry.length ? `\nIn casa ho anche: ${pantry.slice(0, 40).join(", ")}.` : "";
-  return `Ingrediente: ${ingredient.trim().slice(0, 80)}.${have}\nProponimi 3 ricette.`;
+export function ideasPrompt(ingredient: string, pantry: string[], haveIt = true): string {
+  const buy = haveIt ? "" : " (non ce l'ho ancora: lo compro apposta)";
+  const have = pantry.length ? `\nIn casa ho ${haveIt ? "anche" : "già"}: ${pantry.slice(0, 40).join(", ")}.` : "";
+  return `Ingrediente: ${ingredient.trim().slice(0, 80)}${buy}.${have}\nProponimi 3 ricette.`;
 }
 
 export class IdeasError extends Error {}
@@ -74,8 +75,14 @@ export function parseIdeas(text: string): AiIdea[] {
   return ideas;
 }
 
-export async function askRecipeIdeas(settings: AiSettings, ingredient: string, pantry: string[], signal?: AbortSignal): Promise<AiIdea[]> {
-  const prompt = ideasPrompt(ingredient, pantry);
+export async function askRecipeIdeas(
+  settings: AiSettings,
+  ingredient: string,
+  pantry: string[],
+  haveIt: boolean,
+  signal?: AbortSignal,
+): Promise<AiIdea[]> {
+  const prompt = ideasPrompt(ingredient, pantry, haveIt);
   const text = settings.provider === "claude" ? await askClaude(settings.key, prompt, signal) : await askGemini(settings.key, prompt, signal);
   const ideas = parseIdeas(text);
   if (ideas.length === 0) throw new IdeasError("L'AI non ha proposto ricette. Prova con un altro ingrediente.");

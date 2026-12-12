@@ -12,7 +12,7 @@ export default function IngredientePage() {
           Che ci faccio <em className="font-medium text-brand">con…</em>?
         </h1>
         <p className="mt-2 text-[15px] leading-relaxed text-muted">
-          Scegli un ingrediente, anche dal tuo frigo: ti propongo le ricette che lo usano, prima quelle per cui hai già quasi tutto.
+          Scrivi qualsiasi ingrediente, anche se non ce l&apos;hai, o sceglilo dal tuo frigo: ti propongo le ricette che lo usano, prima quelle per cui hai già quasi tutto.
         </p>
       </header>
       <Suspense>

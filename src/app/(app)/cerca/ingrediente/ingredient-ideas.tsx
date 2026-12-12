@@ -5,7 +5,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { useMemo, useRef, useState, type FormEvent } from "react";
 import { CheckIcon, ChevronIcon, ClockIcon } from "@/components/icons";
 import { PROVIDERS, useAiSettings } from "@/lib/ai-key";
-import { QUICK_PICKS, suggestWithFallback, type Suggestion } from "@/lib/ingredient-ideas";
+import { inPantry, QUICK_PICKS, suggestWithFallback, type Suggestion } from "@/lib/ingredient-ideas";
 import { daysUntil, todayIso } from "@/lib/pantry";
 import { usePantry } from "@/lib/pantry-store";
 import { askRecipeIdeas, IdeasError, type AiIdea } from "@/lib/recipe-ideas-ai";
@@ -41,9 +41,15 @@ export function IngredientIdeas() {
   }, [items, today]);
   const pantryNames = useMemo(() => pantry.map((p) => p.name), [pantry]);
 
+  // Typed or picked, the ingredient may not be at home: by default you have it only
+  // when it is in the pantry, and you can say otherwise.
+  const fromPantry = useMemo(() => inPantry(ingredient, pantryNames), [ingredient, pantryNames]);
+  const [haveChoice, setHaveChoice] = useState<{ for: string; haveIt: boolean } | null>(null);
+  const haveIt = haveChoice?.for === ingredient ? haveChoice.haveIt : fromPantry;
+
   const { used, suggestions } = useMemo(
-    () => (ingredient ? suggestWithFallback(ingredient, pantryNames) : { used: "", suggestions: [] }),
-    [ingredient, pantryNames],
+    () => (ingredient ? suggestWithFallback(ingredient, pantryNames, { haveIt }) : { used: "", suggestions: [] }),
+    [ingredient, pantryNames, haveIt],
   );
 
   function choose(name: string) {
@@ -67,7 +73,7 @@ export function IngredientIdeas() {
             type="search"
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="Es. zucchine, uova, salmone…"
+            placeholder="Scrivi un ingrediente qualsiasi…"
             enterKeyHint="search"
             className="h-12 w-full rounded-full border border-line bg-card px-5 text-[15px] outline-none focus:border-brand"
           />
@@ -104,6 +110,27 @@ export function IngredientIdeas() {
 
       {ingredient && (
         <>
+          <div className="flex flex-col gap-1.5">
+            <span className="text-[11px] font-extrabold tracking-[0.12em] text-muted uppercase">Ce l&apos;hai già?</span>
+            <div role="radiogroup" aria-label={`Hai già ${ingredient}?`} className="flex gap-2">
+              {[
+                { value: true, label: "Sì, ce l'ho" },
+                { value: false, label: "No, lo compro" },
+              ].map((o) => (
+                <button
+                  key={o.label}
+                  type="button"
+                  role="radio"
+                  aria-checked={haveIt === o.value}
+                  className={chip(haveIt === o.value)}
+                  onClick={() => setHaveChoice({ for: ingredient, haveIt: o.value })}
+                >
+                  {o.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           <section aria-labelledby="ricette-title" className="flex flex-col gap-2.5">
             <h2 id="ricette-title" className="font-display text-xl font-bold" aria-live="polite">
               {suggestions.length === 0
@@ -125,7 +152,7 @@ export function IngredientIdeas() {
               </p>
             )}
           </section>
-          <AiIdeas key={ingredient} ingredient={ingredient} pantry={pantryNames} />
+          <AiIdeas key={`${ingredient}|${haveIt}`} ingredient={ingredient} pantry={pantryNames} haveIt={haveIt} />
         </>
       )}
     </div>
@@ -175,7 +202,7 @@ function SuggestionCard({ suggestion }: { suggestion: Suggestion }) {
 
 type AiState = { status: "idle" } | { status: "loading" } | { status: "done"; ideas: AiIdea[] } | { status: "error"; message: string };
 
-function AiIdeas({ ingredient, pantry }: { ingredient: string; pantry: string[] }) {
+function AiIdeas({ ingredient, pantry, haveIt }: { ingredient: string; pantry: string[]; haveIt: boolean }) {
   const settings = useAiSettings();
   const [state, setState] = useState<AiState>({ status: "idle" });
   const abort = useRef<AbortController | null>(null);
@@ -189,7 +216,7 @@ function AiIdeas({ ingredient, pantry }: { ingredient: string; pantry: string[] 
     abort.current = controller;
     setState({ status: "loading" });
     try {
-      const ideas = await askRecipeIdeas(settings, ingredient, pantry, controller.signal);
+      const ideas = await askRecipeIdeas(settings, ingredient, pantry, haveIt, controller.signal);
       setState({ status: "done", ideas });
     } catch (error) {
       if (controller.signal.aborted) return;
@@ -205,7 +232,7 @@ function AiIdeas({ ingredient, pantry }: { ingredient: string; pantry: string[] 
         </h2>
         <p className="text-sm text-muted">
           {settings
-            ? `Tre ricette nuove con ${ingredient}, pensate con quello che hai in frigo. Uso ${PROVIDERS[settings.provider].label}.`
+            ? `Tre ricette nuove con ${ingredient}${pantry.length ? ", pensate con quello che hai già in casa" : ""}. Uso ${PROVIDERS[settings.provider].label}.`
             : "Per avere idee nuove oltre alle ricette dell'app serve la chiave AI, la stessa della foto del frigo."}
         </p>
       </div>
