@@ -1,9 +1,35 @@
+import { avanzato } from "./courses/avanzato";
 import { cucinaLeggera } from "./courses/cucina-leggera";
+import { intermedio } from "./courses/intermedio";
 import { fondamenti } from "./courses/fondamenti";
 import type { Course, Lesson, Recipe, Technique, TechniqueId } from "./types";
 
 /** Add new courses here. Order is the order shown in the school. */
-export const COURSES: Course[] = [fondamenti, cucinaLeggera];
+export const COURSES: Course[] = [fondamenti, intermedio, avanzato, cucinaLeggera];
+
+/** Courses to follow in order; collections of optional recipes are listed apart. */
+export function mainCourses(): Course[] {
+  return COURSES.filter((c) => !c.collection);
+}
+
+export function collections(): Course[] {
+  return COURSES.filter((c) => c.collection);
+}
+
+/** Core recipes of a lesson (what the course asks you to cook). */
+export function coreRecipes(lesson: Lesson): Recipe[] {
+  return lesson.recipes.filter((r) => !r.optional);
+}
+
+/**
+ * Optional practice for a lesson: its own optional recipes, then recipes with the
+ * same technique from the collections (e.g. light cooking).
+ */
+export function optionalRecipes(lesson: Lesson): Recipe[] {
+  const own = lesson.recipes.filter((r) => r.optional);
+  const fromCollections = collections().flatMap((c) => c.lessons.filter((l) => l.technique === lesson.technique).flatMap((l) => l.recipes));
+  return [...own, ...fromCollections.filter((r) => !own.includes(r))];
+}
 
 export const TECHNIQUES: Technique[] = [
   { id: "coltello", name: "Tagli col coltello", short: "Brunoise, julienne, dadolata" },
@@ -18,6 +44,7 @@ export const TECHNIQUES: Technique[] = [
   { id: "impasti", name: "Impasti", short: "Pasta fresca e gnocchi" },
   { id: "vapore-cartoccio", name: "Vapore e cartoccio", short: "Cotture leggere" },
   { id: "a-crudo", name: "A crudo", short: "Yogurt, insalate, creme" },
+  { id: "pasticceria", name: "Pasticceria", short: "Creme, cotture dolci, dessert" },
 ];
 
 export type RecipeRef = { recipe: Recipe; lesson: Lesson; course: Course };

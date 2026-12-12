@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { ChevronIcon } from "@/components/icons";
 import { BackLink, Eyebrow } from "@/components/school/page-header";
 import { CourseProgress } from "@/components/school/course-progress";
-import { COURSES, getCourse } from "@/lib/school/catalog";
+import { COURSES, coreRecipes, getCourse } from "@/lib/school/catalog";
 
 export const dynamicParams = false;
 
@@ -20,7 +20,7 @@ export default async function CorsoPage({ params }: PageProps<"/scuola/[corso]">
     <div className="flex flex-col gap-5">
       <BackLink href="/scuola" label="Scuola" />
       <header>
-        <Eyebrow>Corso · livello {course.level}</Eyebrow>
+        <Eyebrow>{course.collection ? "Ricette facoltative" : `Corso · livello ${course.level}`}</Eyebrow>
         <h1 className="font-display text-[32px] leading-tight font-bold">{course.title}</h1>
         <p className="font-display text-[17px] text-muted italic">{course.subtitle}</p>
       </header>
@@ -30,7 +30,7 @@ export default async function CorsoPage({ params }: PageProps<"/scuola/[corso]">
         ))}
       </div>
 
-      <CourseProgress slugs={course.lessons.flatMap((l) => l.recipes.map((r) => r.slug))} />
+      <CourseProgress slugs={course.lessons.flatMap((l) => (course.collection ? l.recipes : coreRecipes(l)).map((r) => r.slug))} />
 
       <ol className="flex flex-col gap-2.5">
         {course.lessons.map((lesson, i) => (
@@ -46,7 +46,7 @@ export default async function CorsoPage({ params }: PageProps<"/scuola/[corso]">
                 <span className="block text-[16px] leading-tight font-extrabold">{lesson.title}</span>
                 <span className="mt-0.5 block text-sm leading-snug text-muted">{lesson.summary}</span>
                 <span className="mt-1 block text-xs font-bold text-basil">
-                  {lesson.recipes.map((r) => r.title).join(" · ")}
+                  {(course.collection ? lesson.recipes : coreRecipes(lesson)).map((r) => r.title).join(" · ")}
                 </span>
               </span>
               <ChevronIcon size={18} className="shrink-0 text-muted" />

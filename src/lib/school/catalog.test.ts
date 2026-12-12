@@ -77,3 +77,16 @@ describe("quantities and times", () => {
     expect(formatMinutes(95)).toBe("1 h 35 min");
   });
 });
+
+describe("courses and optional recipes", () => {
+  it("has a base, an intermediate and an advanced course, plus collections apart", async () => {
+    const { mainCourses, collections, coreRecipes, optionalRecipes, getLesson } = await import("./catalog");
+    expect(mainCourses().map((c) => c.level)).toEqual(["base", "intermedio", "avanzato"]);
+    expect(collections().map((c) => c.slug)).toContain("cucina-leggera");
+    const salse = getLesson("fondamenti-di-cucina", "sughi-e-salse-di-base")!.lesson;
+    expect(coreRecipes(salse).map((r) => r.slug)).not.toContain("pasta-al-salmone");
+    expect(optionalRecipes(salse).map((r) => r.slug)).toContain("pasta-al-salmone");
+    const forno = getLesson("fondamenti-di-cucina", "cuocere-al-forno")!.lesson;
+    expect(optionalRecipes(forno).map((r) => r.slug)).toContain("merluzzo-gratinato-al-forno");
+  });
+});

@@ -121,6 +121,7 @@ export const salse: Lesson = {
     },
     {
       slug: "pasta-al-salmone",
+      optional: true,
       dish: "primo",
       title: "Pasta al salmone",
       intro:

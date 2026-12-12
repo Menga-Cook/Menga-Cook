@@ -4,7 +4,7 @@ import { ArrowIcon } from "@/components/icons";
 import { BackLink, BulletList, Card, Eyebrow } from "@/components/school/page-header";
 import { RecipeCard } from "@/components/school/recipe-card";
 import { VideoEmbed } from "@/components/school/video-embed";
-import { COURSES, getLesson, getTechnique } from "@/lib/school/catalog";
+import { COURSES, coreRecipes, getLesson, getTechnique, optionalRecipes } from "@/lib/school/catalog";
 
 export const dynamicParams = false;
 
@@ -20,13 +20,15 @@ export default async function LezionePage({ params }: PageProps<"/scuola/[corso]
   const index = course.lessons.indexOf(lesson);
   const next = course.lessons[index + 1];
   const technique = getTechnique(lesson.technique);
+  const core = course.collection ? lesson.recipes : coreRecipes(lesson);
+  const extra = course.collection ? [] : optionalRecipes(lesson);
 
   return (
     <div className="flex flex-col gap-5">
       <BackLink href={`/scuola/${course.slug}`} label={course.title} />
       <header>
         <Eyebrow>
-          Lezione {index + 1} di {course.lessons.length} · {technique?.name}
+          {course.collection ? "Raccolta" : `Lezione ${index + 1} di ${course.lessons.length}`} · {technique?.name}
         </Eyebrow>
         <h1 className="font-display text-[30px] leading-tight font-bold">{lesson.title}</h1>
         <p className="mt-1 text-[15px] leading-relaxed text-muted">{lesson.summary}</p>
@@ -58,11 +60,25 @@ export default async function LezionePage({ params }: PageProps<"/scuola/[corso]
           In pratica
         </h2>
         <ul className="flex flex-col gap-2.5">
-          {lesson.recipes.map((r) => (
+          {core.map((r) => (
             <RecipeCard key={r.slug} recipe={r} />
           ))}
         </ul>
       </section>
+
+      {extra.length > 0 && (
+        <details className="rounded-md border border-dashed border-line px-4 py-3">
+          <summary className="cursor-pointer font-display text-lg font-bold">
+            Ricette facoltative <span className="font-sans text-sm font-bold text-muted">({extra.length})</span>
+          </summary>
+          <p className="mt-1 text-sm text-muted">Per esercitarti ancora con la stessa tecnica. Non servono per completare il corso.</p>
+          <ul className="mt-3 flex flex-col gap-2.5">
+            {extra.map((r) => (
+              <RecipeCard key={r.slug} recipe={r} />
+            ))}
+          </ul>
+        </details>
+      )}
 
       {next && (
         <Link

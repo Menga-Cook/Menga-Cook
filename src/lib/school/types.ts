@@ -19,7 +19,8 @@ export type TechniqueId =
   | "forno"
   | "impasti"
   | "vapore-cartoccio"
-  | "a-crudo";
+  | "a-crudo"
+  | "pasticceria";
 
 export type Technique = {
   id: TechniqueId;
@@ -32,7 +33,7 @@ export type Technique = {
 export type MealType = "colazione" | "spuntino" | "pranzo" | "cena";
 
 /** Where the dish sits in an Italian menu; "base" is a preparation used in other recipes. */
-export type DishType = "colazione" | "spuntino" | "primo" | "secondo" | "piatto-unico" | "contorno" | "base";
+export type DishType = "colazione" | "spuntino" | "primo" | "secondo" | "piatto-unico" | "contorno" | "dolce" | "base";
 
 export type Difficulty = "facile" | "media" | "impegnativa";
 
@@ -74,6 +75,8 @@ export type Recipe = {
   /** Rough estimate per serving. */
   kcalPerServing?: number;
   dish?: DishType;
+  /** Extra practice: shown apart from the lesson's core recipes and not counted in the course progress. */
+  optional?: boolean;
   /** Light dish the diet plan can propose for these meals (needs kcalPerServing). */
   dietMeals?: MealType[];
   equipment: string[];
@@ -109,6 +112,8 @@ export type Course = {
   subtitle: string;
   description: string[];
   level: "base" | "intermedio" | "avanzato";
+  /** A themed collection of optional recipes (e.g. light cooking), not a course to follow. */
+  collection?: boolean;
   lessons: Lesson[];
   sources: Source[];
 };

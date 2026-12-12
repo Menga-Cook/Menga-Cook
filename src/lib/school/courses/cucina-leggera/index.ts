@@ -9,6 +9,7 @@ export const cucinaLeggera: Course = {
   title: "Cucina leggera",
   subtitle: "Piatti buoni per la dieta, dalla colazione alla cena",
   level: "base",
+  collection: true,
   description: [
     "Le ricette che il piano dieta di Menga Cook ti propone: colazioni, spuntini, pranzi e cene sazianti con le calorie sotto controllo. Ogni ricetta ha le calorie a porzione e il piano ti dice quanta porzione mangiare.",
     "Le tecniche sono quelle del corso base, usate con meno grassi: pesare gli ingredienti, misurare l'olio, cuocere con forno, vapore e padella ben calda.",

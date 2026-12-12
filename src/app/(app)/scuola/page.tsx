@@ -1,7 +1,13 @@
 import Link from "next/link";
 import { ChefHatIcon, ChevronIcon } from "@/components/icons";
 import { Eyebrow } from "@/components/school/page-header";
-import { COURSES, recipesByTechnique, TECHNIQUES } from "@/lib/school/catalog";
+import { collections, coreRecipes, mainCourses, recipesByTechnique, TECHNIQUES } from "@/lib/school/catalog";
+
+const LEVEL_STYLE = {
+  base: "bg-basil text-ground",
+  intermedio: "bg-brand-light text-white",
+  avanzato: "bg-brand-dark text-white",
+} as const;
 
 export default function ScuolaPage() {
   return (
@@ -22,12 +28,12 @@ export default function ScuolaPage() {
           Corsi
         </h2>
         <ul className="flex flex-col gap-3">
-          {COURSES.map((course) => {
-            const recipes = course.lessons.reduce((n, l) => n + l.recipes.length, 0);
+          {mainCourses().map((course) => {
+            const recipes = course.lessons.reduce((n, l) => n + coreRecipes(l).length, 0);
             return (
               <li key={course.slug}>
-                <Link href={`/scuola/${course.slug}`} className="flex items-center gap-3 rounded-2xl bg-basil px-4 py-4 text-ground">
-                  <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-basil-dark">
+                <Link href={`/scuola/${course.slug}`} className={`flex items-center gap-3 rounded-2xl px-4 py-4 ${LEVEL_STYLE[course.level]}`}>
+                  <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-black/15">
                     <ChefHatIcon size={22} />
                   </span>
                   <span className="min-w-0 flex-1">
@@ -43,7 +49,32 @@ export default function ScuolaPage() {
             );
           })}
         </ul>
-        <p className="text-sm text-muted">Altri corsi in arrivo: cucina regionale, pesce, pasticceria, cucine dal mondo.</p>
+        <p className="text-sm text-muted">Segui i corsi in ordine: base, intermedio, avanzato. Ogni corso usa quello che hai imparato nel precedente.</p>
+      </section>
+
+      <section aria-labelledby="facoltative" className="flex flex-col gap-3">
+        <h2 id="facoltative" className="font-display text-xl font-bold">
+          Ricette facoltative
+        </h2>
+        <p className="-mt-1 text-sm text-muted">Raccolte per esercitarti di più. Non fanno parte dei corsi.</p>
+        <ul className="flex flex-col gap-2.5">
+          {collections().map((c) => (
+            <li key={c.slug}>
+              <Link
+                href={`/scuola/${c.slug}`}
+                className="flex items-center gap-3 rounded-md border border-dashed border-line bg-card px-4 py-3"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-[16px] font-extrabold">{c.title}</span>
+                  <span className="block text-sm text-muted">
+                    {c.lessons.reduce((n, l) => n + l.recipes.length, 0)} ricette · {c.subtitle.toLowerCase()}
+                  </span>
+                </span>
+                <ChevronIcon size={18} className="shrink-0 text-muted" />
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section aria-labelledby="tecniche" className="flex flex-col gap-3">
@@ -52,7 +83,8 @@ export default function ScuolaPage() {
         </h2>
         <ul className="grid grid-cols-2 gap-2.5">
           {TECHNIQUES.map((t) => {
-            const count = recipesByTechnique(t.id).length;
+            const count = recipesByTechnique(t.id).filter((r) => !r.course.collection && !r.recipe.optional).length;
+            if (count === 0) return null;
             return (
               <li key={t.id}>
                 <Link
