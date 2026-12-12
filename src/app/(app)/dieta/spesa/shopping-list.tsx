@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useState } from "react";
 import { CheckIcon } from "@/components/icons";
-import { computeTargets, formatShoppingQty, shoppingList, type ShoppingItem } from "@/lib/diet";
+import { computeTargets, foodFilter, formatShoppingQty, shoppingList, type ShoppingItem } from "@/lib/diet";
 import { clearChecked, toggleChecked, useDiet } from "@/lib/diet-store";
 import { usePantry } from "@/lib/pantry-store";
 
@@ -25,7 +25,7 @@ export function ShoppingList() {
   }
 
   const { dailyKcal } = computeTargets(diet.profile);
-  const items = shoppingList(diet.plan, dailyKcal, (pantry ?? []).map((p) => p.name));
+  const items = shoppingList(diet.plan, dailyKcal, (pantry ?? []).map((p) => p.name), foodFilter(diet.profile));
   const toBuy = items.filter((i) => !i.inPantry && i.qty !== undefined);
   const atHome = items.filter((i) => i.inPantry && i.qty !== undefined);
   const pantryStaples = items.filter((i) => i.qty === undefined);

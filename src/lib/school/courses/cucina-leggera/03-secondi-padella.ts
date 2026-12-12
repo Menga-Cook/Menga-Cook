@@ -1,4 +1,5 @@
 import type { Lesson } from "../../types";
+import { padellaExtra } from "./extra";
 
 export const secondiPadella: Lesson = {
   slug: "secondi-magri-in-padella",
@@ -117,5 +118,6 @@ export const secondiPadella: Lesson = {
       mistakes: ["Girarlo troppo presto: la pelle si attacca e si strappa."],
       variants: ["Con broccoli al vapore.", "Con trota salmonata, cottura un minuto più breve."],
     },
+    ...padellaExtra,
   ],
 };

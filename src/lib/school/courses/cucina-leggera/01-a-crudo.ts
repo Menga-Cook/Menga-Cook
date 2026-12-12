@@ -1,4 +1,5 @@
 import type { Lesson } from "../../types";
+import { crudoExtra } from "./extra";
 
 export const aCrudo: Lesson = {
   slug: "colazioni-spuntini-e-insalate",
@@ -213,5 +214,6 @@ export const aCrudo: Lesson = {
       variants: ["Con fagioli cannellini al posto dei ceci.", "Con uova sode a spicchi al posto del tonno."],
       storage: "In frigo fino a 1 giorno; il cetriolo aggiungilo al momento.",
     },
+    ...crudoExtra,
   ],
 };

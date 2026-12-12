@@ -3,6 +3,7 @@ import { ClockIcon } from "@/components/icons";
 import { BackLink, BulletList, Card, Eyebrow } from "@/components/school/page-header";
 import { CookedButton, Ingredients, Steps } from "@/components/school/recipe-interactive";
 import { VideoEmbed, VideoSearchLink } from "@/components/school/video-embed";
+import { ALLERGENS, recipeAllergens } from "@/lib/allergens";
 import { allRecipes, formatMinutes, getRecipe, getTechnique } from "@/lib/school/catalog";
 
 export const dynamicParams = false;
@@ -17,6 +18,7 @@ export default async function RicettaPage({ params }: PageProps<"/scuola/ricette
   if (!found) notFound();
   const { recipe, lesson, course } = found;
   const technique = getTechnique(recipe.technique);
+  const allergens = recipeAllergens(recipe);
 
   const facts = [
     { label: "Preparazione", value: formatMinutes(recipe.prepMinutes) },
@@ -45,6 +47,14 @@ export default async function RicettaPage({ params }: PageProps<"/scuola/ricette
           </div>
         ))}
       </dl>
+
+      {allergens.length > 0 && (
+        <p className="-mt-2 text-sm text-muted">
+          <strong className="text-ink">Contiene:</strong>{" "}
+          {allergens.map((id) => (id === "carne" ? "carne" : ALLERGENS.find((a) => a.id === id)?.label.toLowerCase())).join(", ")}
+          . Controlla sempre le etichette.
+        </p>
+      )}
 
       <Card>
         <Ingredients items={recipe.ingredients} servings={recipe.servings} />

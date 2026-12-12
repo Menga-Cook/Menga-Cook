@@ -4,7 +4,7 @@ import Link from "next/link";
 import { daysUntil, todayIso } from "@/lib/pantry";
 import { usePantry } from "@/lib/pantry-store";
 import { dailyMenu } from "@/lib/daily-menu";
-import { computeTargets, planDay, todayIndex } from "@/lib/diet";
+import { computeTargets, foodFilter, planDay, todayIndex } from "@/lib/diet";
 import { useDiet } from "@/lib/diet-store";
 
 type Row = { key: string; label: string; slug: string; title: string; kcal?: number; note?: string };
@@ -22,7 +22,7 @@ export function TodayMenu() {
     const d = todayIndex();
     const { dailyKcal } = computeTargets(diet.profile);
     subtitle = "dalla tua dieta";
-    rows = planDay(diet.plan.days[d], dailyKcal, d)
+    rows = planDay(diet.plan.days[d], dailyKcal, d, foodFilter(diet.profile))
       .filter((s) => s.slot.id === "colazione" || s.slot.id === "pranzo" || s.slot.id === "cena")
       .flatMap((s) => {
         const main = s.dishes[0];

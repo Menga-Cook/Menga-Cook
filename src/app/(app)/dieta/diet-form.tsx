@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { ACTIVITIES, computeTargets, weeksForPace, type Activity, type DietProfile, type Sex } from "@/lib/diet";
+import { ALLERGENS, parseAvoid, type AllergenId } from "@/lib/allergens";
 import { PacePicker, type PaceChoice } from "./pace-picker";
 import { WarningList } from "./warnings";
 
@@ -12,10 +13,12 @@ type Draft = Record<"age" | "heightCm" | "weightKg" | "targetKg", string> & {
   sex: Sex | "";
   activity: Activity;
   choice: PaceChoice;
+  allergies: AllergenId[];
+  avoid: string;
 };
 
 function toDraft(p?: DietProfile): Draft {
-  if (!p) return { sex: "", age: "", heightCm: "", weightKg: "", targetKg: "", activity: "leggera", choice: { pace: "equilibrata", weeks: 12 } };
+  if (!p) return { sex: "", age: "", heightCm: "", weightKg: "", targetKg: "", activity: "leggera", choice: { pace: "equilibrata", weeks: 12 }, allergies: [], avoid: "" };
   return {
     sex: p.sex,
     age: String(p.age),
@@ -25,6 +28,8 @@ function toDraft(p?: DietProfile): Draft {
     activity: p.activity,
     // Profiles saved before paces existed keep their weeks as a custom choice.
     choice: { pace: p.pace ?? "custom", weeks: p.weeks },
+    allergies: p.allergies ?? [],
+    avoid: (p.avoid ?? []).join(", "),
   };
 }
 
@@ -45,7 +50,9 @@ function readBody(d: Draft): { body?: Body; error?: string } {
   if (!(heightCm >= 120 && heightCm <= 230)) return { error: "Inserisci l'altezza in centimetri (es. 175)." };
   if (!(weightKg >= 35 && weightKg <= 300)) return { error: "Inserisci il peso attuale in kg." };
   if (!(targetKg >= 35 && targetKg <= 300)) return { error: "Inserisci il peso che vuoi raggiungere in kg." };
-  return { body: { sex: d.sex, age: Math.round(age), heightCm, weightKg, targetKg, activity: d.activity } };
+  return {
+    body: { sex: d.sex, age: Math.round(age), heightCm, weightKg, targetKg, activity: d.activity, allergies: d.allergies, avoid: parseAvoid(d.avoid) },
+  };
 }
 
 /** Weeks from the chosen pace, recomputed when the weights change. */
@@ -128,6 +135,34 @@ export function DietForm({
         </select>
       </label>
       <p className="-mt-2 text-xs text-muted">L&apos;altezza e l&apos;attività servono per calcolare quante calorie consumi in un giorno.</p>
+
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1.5 text-sm font-bold">Allergie, intolleranze e scelte</legend>
+        <div className="flex flex-wrap gap-2">
+          {ALLERGENS.map((a) => {
+            const on = d.allergies.includes(a.id);
+            return (
+              <button
+                key={a.id}
+                type="button"
+                aria-pressed={on}
+                onClick={() => set({ allergies: on ? d.allergies.filter((x) => x !== a.id) : [...d.allergies, a.id] })}
+                className={`rounded-full border px-3 py-1.5 text-sm font-bold ${on ? "border-brand bg-brand text-white" : "border-line bg-card text-ink"}`}
+              >
+                {on && "✕ "}
+                {a.label}
+              </button>
+            );
+          })}
+        </div>
+        <label className={label}>
+          <span>
+            Altri alimenti da escludere <span className="font-normal text-muted">(separati da virgola)</span>
+          </span>
+          <input value={d.avoid} onChange={(e) => set({ avoid: e.target.value })} placeholder="Es. funghi, peperoni, cipolla" className={field} />
+        </label>
+        <p className="text-xs text-muted">I piatti con questi ingredienti non ti verranno mai proposti. Controlla sempre le etichette dei prodotti che compri.</p>
+      </fieldset>
 
       <fieldset className="flex flex-col gap-1.5">
         <legend className="mb-1.5 text-sm font-bold">In quanto tempo?</legend>

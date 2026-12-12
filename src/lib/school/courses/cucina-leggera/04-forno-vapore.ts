@@ -1,4 +1,5 @@
 import type { Lesson } from "../../types";
+import { fornoExtra } from "./extra";
 
 export const fornoLeggero: Lesson = {
   slug: "forno-leggero",
@@ -89,6 +90,7 @@ export const fornoLeggero: Lesson = {
       variants: ["Con cosce di pollo senza pelle.", "Con zucca e cavolfiore in autunno."],
       storage: "In frigo fino a 2 giorni.",
     },
+    ...fornoExtra,
   ],
 };
 

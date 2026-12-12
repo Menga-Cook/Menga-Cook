@@ -23,6 +23,8 @@ export function RecipeCard({ recipe, subtitle }: { recipe: Recipe; subtitle?: st
               {formatMinutes(totalMinutes(recipe))}
             </span>
             <span className="capitalize">{recipe.difficulty}</span>
+            {recipe.kcalPerServing && <span>{recipe.kcalPerServing} kcal</span>}
+            {recipe.dietMeals?.length ? <span className="font-extrabold text-basil">🥗 dieta</span> : null}
             {recipe.video && <span>▶ video</span>}
             {cooked && (
               <span className="flex items-center gap-0.5 font-extrabold text-basil">
