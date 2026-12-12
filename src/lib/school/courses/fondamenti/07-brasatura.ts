@@ -148,6 +148,7 @@ export const brasatura: Lesson = {
     {
       slug: "tagliatelle-al-ragu",
       dish: "primo",
+      optional: true,
       title: "Tagliatelle al ragù",
       intro: "Il pranzo della domenica emiliano: tagliatelle all'uovo e ragù alla bolognese cotto a lungo. Perfetto per il pasto libero della settimana.",
       technique: "brasatura",
