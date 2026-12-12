@@ -1,53 +1,57 @@
 "use client";
 
 import { useState } from "react";
-import { ACTIVITIES, computeTargets, type Activity, type DietProfile, type Sex } from "@/lib/diet";
+import { ACTIVITIES, computeTargets, weeksForPace, type Activity, type DietProfile, type Sex } from "@/lib/diet";
+import { PacePicker, type PaceChoice } from "./pace-picker";
 import { WarningList } from "./warnings";
 
 const field = "h-12 w-full rounded-xl border border-line bg-card px-3 text-base font-normal";
 const label = "flex flex-col gap-1.5 text-sm font-bold";
 
-type Draft = Record<"age" | "heightCm" | "weightKg" | "targetKg" | "time", string> & {
+type Draft = Record<"age" | "heightCm" | "weightKg" | "targetKg", string> & {
   sex: Sex | "";
-  unit: "settimane" | "mesi";
   activity: Activity;
+  choice: PaceChoice;
 };
 
 function toDraft(p?: DietProfile): Draft {
-  if (!p) return { sex: "", age: "", heightCm: "", weightKg: "", targetKg: "", time: "", unit: "mesi", activity: "leggera" };
-  const months = p.weeks >= 4 && Math.round(Math.round(p.weeks / 4.345) * 4.345) === p.weeks;
+  if (!p) return { sex: "", age: "", heightCm: "", weightKg: "", targetKg: "", activity: "leggera", choice: { pace: "equilibrata", weeks: 12 } };
   return {
     sex: p.sex,
     age: String(p.age),
     heightCm: String(p.heightCm),
-    weightKg: String(p.weightKg),
-    targetKg: String(p.targetKg),
-    time: months ? String(Math.round(p.weeks / 4.345)) : String(p.weeks),
-    unit: months ? "mesi" : "settimane",
+    weightKg: String(p.weightKg).replace(".", ","),
+    targetKg: String(p.targetKg).replace(".", ","),
     activity: p.activity,
+    // Profiles saved before paces existed keep their weeks as a custom choice.
+    choice: { pace: p.pace ?? "custom", weeks: p.weeks },
   };
 }
 
 function num(s: string): number {
-  return Number(s.replace(",", "."));
+  return Number(s.trim().replace(",", "."));
 }
 
-/** Validates the draft; returns the profile or the first problem to show. */
-export function readDraft(d: Draft): { profile?: DietProfile; error?: string } {
+type Body = Omit<DietProfile, "weeks" | "pace">;
+
+/** The body data, once every field is valid; otherwise the first problem to show. */
+function readBody(d: Draft): { body?: Body; error?: string } {
   if (!d.sex) return { error: "Indica il sesso: serve per calcolare il fabbisogno." };
   const age = num(d.age);
   const heightCm = num(d.heightCm);
   const weightKg = num(d.weightKg);
   const targetKg = num(d.targetKg);
-  const time = num(d.time);
   if (!(age >= 14 && age <= 100)) return { error: "Inserisci un'età tra 14 e 100 anni." };
   if (!(heightCm >= 120 && heightCm <= 230)) return { error: "Inserisci l'altezza in centimetri (es. 175)." };
   if (!(weightKg >= 35 && weightKg <= 300)) return { error: "Inserisci il peso attuale in kg." };
   if (!(targetKg >= 35 && targetKg <= 300)) return { error: "Inserisci il peso che vuoi raggiungere in kg." };
-  if (!(time > 0)) return { error: "Indica in quanto tempo vuoi arrivarci." };
-  const weeks = Math.max(1, Math.round(d.unit === "mesi" ? time * 4.345 : time));
-  if (weeks > 260) return { error: "Scegli un tempo entro 5 anni." };
-  return { profile: { sex: d.sex, age: Math.round(age), heightCm, weightKg, targetKg, weeks, activity: d.activity } };
+  return { body: { sex: d.sex, age: Math.round(age), heightCm, weightKg, targetKg, activity: d.activity } };
+}
+
+/** Weeks from the chosen pace, recomputed when the weights change. */
+export function withPace(body: Body, choice: PaceChoice): DietProfile {
+  const weeks = choice.pace === "custom" ? choice.weeks : weeksForPace(body.weightKg, body.targetKg, choice.pace);
+  return { ...body, weeks, pace: choice.pace };
 }
 
 export function DietForm({
@@ -65,7 +69,8 @@ export function DietForm({
     setD((prev) => ({ ...prev, ...patch }));
     setError(null);
   };
-  const preview = readDraft(d).profile;
+  const body = readBody(d).body;
+  const preview = body ? withPace(body, d.choice) : null;
   const targets = preview ? computeTargets(preview) : null;
 
   const chip = (active: boolean) =>
@@ -76,9 +81,9 @@ export function DietForm({
       className="flex flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
-        const { profile, error: err } = readDraft(d);
-        if (!profile) return setError(err ?? "Controlla i dati.");
-        onSave(profile);
+        const { body: b, error: err } = readBody(d);
+        if (!b) return setError(err ?? "Controlla i dati.");
+        onSave(withPace(b, d.choice));
       }}
     >
       <fieldset className="flex flex-col gap-1.5">
@@ -112,29 +117,6 @@ export function DietForm({
         </label>
       </div>
 
-      <div className={label}>
-        <span>In quanto tempo?</span>
-        <div className="flex gap-2">
-          <input
-            aria-label="Tempo per raggiungere l'obiettivo"
-            inputMode="numeric"
-            placeholder="es. 3"
-            value={d.time}
-            onChange={(e) => set({ time: e.target.value })}
-            className={`${field} flex-1`}
-          />
-          <select
-            aria-label="Unità di tempo"
-            value={d.unit}
-            onChange={(e) => set({ unit: e.target.value as Draft["unit"] })}
-            className={`${field} w-36`}
-          >
-            <option value="settimane">settimane</option>
-            <option value="mesi">mesi</option>
-          </select>
-        </div>
-      </div>
-
       <label className={label}>
         Attività fisica
         <select value={d.activity} onChange={(e) => set({ activity: e.target.value as Activity })} className={field}>
@@ -146,6 +128,17 @@ export function DietForm({
         </select>
       </label>
       <p className="-mt-2 text-xs text-muted">L&apos;altezza e l&apos;attività servono per calcolare quante calorie consumi in un giorno.</p>
+
+      <fieldset className="flex flex-col gap-1.5">
+        <legend className="mb-1.5 text-sm font-bold">In quanto tempo?</legend>
+        {body && preview ? (
+          <PacePicker base={body} value={{ pace: d.choice.pace, weeks: preview.weeks }} onChange={(choice) => set({ choice })} />
+        ) : (
+          <p className="rounded-xl border border-dashed border-line px-4 py-3 text-sm text-muted">
+            Compila i dati qui sopra: ti propongo il tempo giusto per una dieta sana, poi puoi sceglierne una più tranquilla o più ferrea.
+          </p>
+        )}
+      </fieldset>
 
       {targets && (
         <div className="flex flex-col gap-2 rounded-xl bg-sun-soft px-4 py-3">

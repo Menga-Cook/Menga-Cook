@@ -21,6 +21,23 @@ export const ACTIVITIES: { id: Activity; label: string; hint: string; factor: nu
   { id: "intensa", label: "Intensa", hint: "Sport quasi ogni giorno o lavoro fisico", factor: 1.725 },
 ];
 
+export type PaceId = "tranquilla" | "equilibrata" | "ferrea";
+
+/** How fast to go: kg per week when losing and when gaining. "equilibrata" is the default. */
+export const PACES: { id: PaceId; label: string; hint: string; loss: number; gain: number }[] = [
+  { id: "tranquilla", label: "Tranquilla", hint: "Più tempo, porzioni più generose", loss: 0.5, gain: 0.25 },
+  { id: "equilibrata", label: "Equilibrata", hint: "Il ritmo sano consigliato", loss: 0.75, gain: 0.35 },
+  { id: "ferrea", label: "Ferrea", hint: "Più veloce, serve più forza di volontà", loss: 1, gain: 0.5 },
+];
+
+/** Weeks needed to go from weight to target at a pace. */
+export function weeksForPace(weightKg: number, targetKg: number, pace: PaceId): number {
+  const diff = targetKg - weightKg;
+  if (diff === 0) return 1;
+  const p = PACES.find((x) => x.id === pace) ?? PACES[1];
+  return Math.max(1, Math.ceil(Math.abs(diff) / (diff < 0 ? p.loss : p.gain) - 0.001));
+}
+
 export type DietProfile = {
   sex: Sex;
   age: number;
@@ -30,6 +47,8 @@ export type DietProfile = {
   /** Time to reach the target, in weeks. */
   weeks: number;
   activity: Activity;
+  /** The pace the weeks come from; "custom" when the user chose the weeks by hand. */
+  pace?: PaceId | "custom";
 };
 
 export const KCAL_PER_KG = 7700;
