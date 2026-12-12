@@ -143,3 +143,32 @@ describe("daily menu", () => {
     expect(menu[1].recipe.title.toLowerCase()).toContain("salmone");
   });
 });
+
+describe("all recipes and free meals", () => {
+  it("uses every recipe with suitable calories, not only the light ones", () => {
+    const pranzo = dietRecipes("pranzo").map((r) => r.slug);
+    expect(pranzo).toContain("risotto-alla-parmigiana");
+    expect(pranzo).toContain("pasta-al-salmone");
+    expect(pranzo).not.toContain("cotoletta-alla-milanese");
+    expect(pranzo).not.toContain("tagliatelle-al-ragu");
+    expect(pranzo).not.toContain("ragu-alla-bolognese");
+    expect(dietRecipes("cena").map((r) => r.slug)).toContain("pollo-arrosto");
+  });
+
+  it("puts tagliatelle al ragù on Sunday lunch as a free meal", () => {
+    const plan = generatePlan(9, [], {}, 2);
+    expect(plan.days[6].pranzo).toBe("tagliatelle-al-ragu");
+    expect(plan.days[6].liberi).toEqual(["pranzo"]);
+    expect(plan.days[5].liberi).toEqual(["cena"]);
+    const sunday = planDay(plan.days[6], 1500, 6).find((s) => s.slot.id === "pranzo")!;
+    expect(sunday.free).toBe(true);
+    expect(sunday.dishes[0].portions).toBe(1);
+    expect(generatePlan(9, [], {}, 0).days.some((d) => d.liberi?.length)).toBe(false);
+  });
+
+  it("buys the ragù's ingredients, not 'ragù'", () => {
+    const list = shoppingList(generatePlan(9, [], {}, 1), 1800);
+    expect(list.some((i) => /ragù/i.test(i.name))).toBe(false);
+    expect(list.some((i) => /manzo/i.test(i.name))).toBe(true);
+  });
+});
