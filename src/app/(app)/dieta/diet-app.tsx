@@ -28,7 +28,9 @@ import {
   type DietState,
 } from "@/lib/diet-store";
 import { ALLERGENS, type FoodFilter } from "@/lib/allergens";
+import type { Recipe } from "@/lib/school/types";
 import { getRecipe } from "@/lib/school/catalog";
+import { currentMonth, MONTHS, outOfSeason, produceNames, seasonalProduce, seasonList } from "@/lib/seasonal";
 import { DietForm, withPace } from "./diet-form";
 import { arrivalLabel, formatWeeks, PacePicker } from "./pace-picker";
 import { WarningList } from "./warnings";
@@ -64,7 +66,8 @@ function DietPlanView({ diet, onEdit }: { diet: DietState; onEdit: () => void })
   const [day, setDay] = useState(() => Math.max(0, todayIndex()));
   const [paceOpen, setPaceOpen] = useState(false);
   const filter = foodFilter(profile);
-  const slots = planDay(plan.days[day], t.dailyKcal, day, filter);
+  const month = plan.month ?? currentMonth();
+  const slots = planDay(plan.days[day], t.dailyKcal, day, filter, month);
   const dayKcal = slots.reduce((n, s) => n + s.kcal, 0);
   const losing = profile.targetKg < profile.weightKg;
   const gaining = profile.targetKg > profile.weightKg;
@@ -144,9 +147,10 @@ function DietPlanView({ diet, onEdit }: { diet: DietState; onEdit: () => void })
             </button>
           ))}
         </div>
+        <SeasonCard month={month} />
         <ul className="flex flex-col gap-3">
           {slots.map((s) => (
-            <SlotCard key={s.slot.id} planned={s} day={day} excluded={plan.excluded} filter={filter} />
+            <SlotCard key={s.slot.id} planned={s} day={day} excluded={plan.excluded} filter={filter} month={month} />
           ))}
         </ul>
       </section>
@@ -211,12 +215,44 @@ function Fact({ label, value, strong = false }: { label: string; value: string; 
   );
 }
 
-function SlotCard({ planned, day, excluded, filter }: { planned: PlannedSlot; day: number; excluded: string[]; filter: FoodFilter }) {
+function SeasonCard({ month }: { month: number }) {
+  const { frutta, verdura } = seasonList(month);
+  return (
+    <details className="rounded-md border border-basil bg-card px-4 py-3 text-sm">
+      <summary className="cursor-pointer font-bold">
+        🍊 Di stagione a {MONTHS[month - 1]}
+        <span className="block text-xs font-normal text-muted">
+          Il piano usa solo frutta e verdura di stagione e si aggiorna da solo ogni mese.
+        </span>
+      </summary>
+      <p className="mt-2">
+        <strong>Frutta:</strong> {produceNames(frutta)}
+      </p>
+      <p className="mt-1">
+        <strong>Verdura:</strong> {produceNames(verdura)}
+      </p>
+    </details>
+  );
+}
+
+function SlotCard({
+  planned,
+  day,
+  excluded,
+  filter,
+  month,
+}: {
+  planned: PlannedSlot;
+  day: number;
+  excluded: string[];
+  filter: FoodFilter;
+  month: number;
+}) {
   const [open, setOpen] = useState(false);
   const { slot, dishes, kcal, free } = planned;
   const main = dishes[0];
   const current = main?.recipe.slug ?? "";
-  const alts = free ? freeAlternatives(slot.id, current, excluded, filter) : alternatives(slot.id, current, excluded, filter);
+  const alts = free ? freeAlternatives(slot.id, current, excluded, filter) : alternatives(slot.id, current, excluded, filter, month);
 
   if (!main && !free) {
     return (
@@ -251,6 +287,7 @@ function SlotCard({ planned, day, excluded, filter }: { planned: PlannedSlot; da
                   <span className="block text-xs text-muted">
                     {formatPortions(d.portions)} · {d.kcal} kcal
                   </span>
+                  <SeasonNote recipe={d.recipe} month={month} />
                 </span>
                 <ChevronIcon size={16} className="shrink-0 text-muted" />
               </Link>
@@ -293,7 +330,12 @@ function SlotCard({ planned, day, excluded, filter }: { planned: PlannedSlot; da
                 }}
                 className="flex w-full items-center justify-between gap-2 rounded-xl border border-line-soft bg-ground px-3 py-2 text-left"
               >
-                <span className="text-[15px] font-bold">{r.title}</span>
+                <span className="text-[15px] font-bold">
+                  {r.title}
+                  {outOfSeason(r, month).length > 0 && (
+                    <span className="block text-[11px] font-normal text-muted">fuori stagione: {produceNames(outOfSeason(r, month)).toLowerCase()}</span>
+                  )}
+                </span>
                 <span className="shrink-0 text-xs text-muted">{r.kcalPerServing} kcal/porz.</span>
               </button>
             </li>
@@ -302,4 +344,12 @@ function SlotCard({ planned, day, excluded, filter }: { planned: PlannedSlot; da
       )}
     </li>
   );
+}
+
+function SeasonNote({ recipe, month }: { recipe: Recipe; month: number }) {
+  const off = outOfSeason(recipe, month);
+  if (off.length) return <span className="block text-xs text-muted">fuori stagione: {produceNames(off).toLowerCase()}</span>;
+  const now = seasonalProduce(recipe, month);
+  if (!now.length) return null;
+  return <span className="block text-xs font-bold text-basil">🌱 di stagione: {produceNames(now).toLowerCase()}</span>;
 }

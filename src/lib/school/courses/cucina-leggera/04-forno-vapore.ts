@@ -1,5 +1,6 @@
 import type { Lesson } from "../../types";
 import { fornoExtra } from "./extra";
+import { fornoStagione, vaporeStagione } from "./stagione";
 
 export const fornoLeggero: Lesson = {
   slug: "forno-leggero",
@@ -91,6 +92,7 @@ export const fornoLeggero: Lesson = {
       storage: "In frigo fino a 2 giorni.",
     },
     ...fornoExtra,
+    ...fornoStagione,
   ],
 };
 
@@ -178,5 +180,6 @@ export const vaporeLeggero: Lesson = {
       variants: ["Con salmone o tofu.", "Con quinoa al posto del riso."],
       storage: "In frigo fino a 2 giorni, salsa a parte.",
     },
+    ...vaporeStagione,
   ],
 };

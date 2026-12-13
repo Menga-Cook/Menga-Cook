@@ -1,5 +1,6 @@
 import type { Lesson } from "../../types";
 import { padellaExtra } from "./extra";
+import { padellaStagione } from "./stagione";
 
 export const secondiPadella: Lesson = {
   slug: "secondi-magri-in-padella",
@@ -119,5 +120,6 @@ export const secondiPadella: Lesson = {
       variants: ["Con broccoli al vapore.", "Con trota salmonata, cottura un minuto più breve."],
     },
     ...padellaExtra,
+    ...padellaStagione,
   ],
 };
