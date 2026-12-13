@@ -22,7 +22,7 @@ export function TodayMenu() {
     const d = todayIndex();
     const { dailyKcal } = computeTargets(diet.profile);
     subtitle = "dalla tua dieta";
-    rows = planDay(diet.plan.days[d], dailyKcal, d, foodFilter(diet.profile))
+    rows = planDay(diet.plan.days[d], dailyKcal, d, foodFilter(diet.profile), diet.plan.month)
       .filter((s) => s.slot.id === "colazione" || s.slot.id === "pranzo" || s.slot.id === "cena")
       .flatMap((s) => {
         const main = s.dishes[0];

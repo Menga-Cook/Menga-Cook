@@ -1,5 +1,6 @@
 import type { Lesson } from "../../types";
 import { bollituraExtra } from "./extra";
+import { bollituraStagione } from "./stagione";
 
 export const cerealiLegumi: Lesson = {
   slug: "cereali-e-legumi-leggeri",
@@ -154,5 +155,6 @@ export const cerealiLegumi: Lesson = {
       storage: "In frigo fino a 3 giorni, in freezer fino a 3 mesi.",
     },
     ...bollituraExtra,
+    ...bollituraStagione,
   ],
 };

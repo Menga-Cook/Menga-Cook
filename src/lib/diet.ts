@@ -1,6 +1,7 @@
 import { recipeAllowed, type AllergenId, type FoodFilter } from "./allergens";
 import { inPantry, normalize } from "./ingredient-ideas";
 import { allRecipes, formatQty, getRecipe } from "./school/catalog";
+import { currentMonth, outOfSeason } from "./seasonal";
 import type { DishType, MealType, Recipe } from "./school/types";
 
 /**
@@ -189,7 +190,35 @@ export const SLOTS: { id: SlotId; meal: MealType; label: string; share: number }
 export type SlotId = "colazione" | "spuntino" | "pranzo" | "merenda" | "cena";
 
 /** Light side dishes added next to a second course at lunch and dinner. */
-export const SIDES = ["verdure-al-vapore", "zucchine-trifolate", "insalata-di-finocchi-e-arance"];
+export const SIDES = [
+  "verdure-al-vapore",
+  "zucchine-trifolate",
+  "insalata-di-finocchi-e-arance",
+  "broccoli-al-vapore-con-limone",
+  "cavolfiore-al-forno-con-curcuma",
+];
+
+/** Fewer in-season dishes than this for a meal: the closest out-of-season ones fill in. */
+const MIN_SEASONAL_POOL = 4;
+
+/** Recipes in season first, then by how few out-of-season products they use. */
+export function bySeason(list: Recipe[], month: number): Recipe[] {
+  return list
+    .map((r, i) => ({ r, i, off: outOfSeason(r, month).length }))
+    .sort((a, b) => a.off - b.off || a.i - b.i)
+    .map((x) => x.r);
+}
+
+/**
+ * The dishes the weekly plan picks from: only those with fruit and
+ * vegetables in season that month, topped up with the nearest ones when a
+ * meal would have too little variety.
+ */
+export function seasonalPool(meal: MealType, month: number, excluded: string[] = [], filter: FoodFilter = {}): Recipe[] {
+  const all = bySeason(dietRecipes(meal, excluded, filter), month);
+  const inSeason = all.filter((r) => outOfSeason(r, month).length === 0);
+  return inSeason.length >= MIN_SEASONAL_POOL ? inSeason : all.slice(0, Math.max(inSeason.length, MIN_SEASONAL_POOL));
+}
 
 /** A slot holds a recipe slug, FREE_CHOICE ("decido io") or "" (nothing fits the exclusions). */
 export type DayPlan = Record<SlotId, string> & {
@@ -248,6 +277,8 @@ export function treatRecipes(filter: FoodFilter = {}, excluded: string[] = []): 
 
 export type DietPlan = {
   days: DayPlan[];
+  /** Month (1–12) the plan was made for: its fruit and vegetables are in season then. */
+  month?: number;
   /** Recipes the user doesn't want proposed. */
   excluded: string[];
 };
@@ -279,14 +310,14 @@ function shuffle<T>(list: T[], rand: () => number): T[] {
 }
 
 /** A varied week: each dish comes back as late as possible and lunch never equals dinner. */
-export function generatePlan(seed: number, excluded: string[] = [], filter: FoodFilter = {}, freeMeals = 1): DietPlan {
+export function generatePlan(seed: number, excluded: string[] = [], filter: FoodFilter = {}, freeMeals = 1, month = currentMonth()): DietPlan {
   const rand = rng(seed);
   const queues = new Map<SlotId, string[]>();
   const next = (slot: SlotId, avoid: string[]): string => {
     const meal = SLOTS.find((s) => s.id === slot)!.meal;
     // Disliked dishes come back only if nothing else is left; allergens never do.
-    let pool = dietRecipes(meal, excluded, filter).map((r) => r.slug);
-    if (pool.length === 0) pool = dietRecipes(meal, [], filter).map((r) => r.slug);
+    let pool = seasonalPool(meal, month, excluded, filter).map((r) => r.slug);
+    if (pool.length === 0) pool = seasonalPool(meal, month, [], filter).map((r) => r.slug);
     if (pool.length === 0) return "";
     let q = queues.get(slot) ?? [];
     if (q.length === 0) q = shuffle(pool, rand);
@@ -310,12 +341,13 @@ export function generatePlan(seed: number, excluded: string[] = [], filter: Food
     days.push({ colazione, spuntino, pranzo, merenda, cena });
   }
   const treats = treatRecipes(filter, excluded).map((r) => r.slug);
-  const rest = shuffle(treats.slice(1), rand);
+  const seasonalTreats = treats.slice(1).filter((s) => outOfSeason(getRecipe(s)!.recipe, month).length === 0);
+  const rest = shuffle(seasonalTreats.length ? seasonalTreats : treats.slice(1), rand);
   FREE_POSITIONS.slice(0, Math.max(0, Math.min(2, freeMeals))).forEach(({ day, slot }, i) => {
     const pick = (i === 0 ? treats[0] : rest.find((s) => s !== treats[0])) ?? FREE_CHOICE;
     days[day] = { ...days[day], [slot]: pick, liberi: [...(days[day].liberi ?? []), slot] };
   });
-  return { days, excluded };
+  return { days, excluded, month };
 }
 
 export type PlannedDish = {
@@ -347,6 +379,7 @@ export function planSlot(
   dayIndex: number,
   filter: FoodFilter = {},
   free = false,
+  month = currentMonth(),
 ): PlannedSlot {
   const slot = SLOTS.find((s) => s.id === slotId)!;
   const target = dailyKcal * slot.share;
@@ -360,7 +393,9 @@ export function planSlot(
   if (main?.kcalPerServing) {
     let left = target;
     if (main.dish === "secondo" && (slot.meal === "pranzo" || slot.meal === "cena")) {
-      const sides = SIDES.map((s) => getRecipe(s)?.recipe).filter((r): r is Recipe => !!r && recipeAllowed(r, filter));
+      const allowed = SIDES.map((s) => getRecipe(s)?.recipe).filter((r): r is Recipe => !!r && recipeAllowed(r, filter));
+      const seasonal = allowed.filter((r) => outOfSeason(r, month).length === 0);
+      const sides = seasonal.length ? seasonal : bySeason(allowed, month);
       const side = sides[(dayIndex + (slot.meal === "cena" ? 1 : 0)) % Math.max(1, sides.length)];
       if (side?.kcalPerServing) {
         dishes.push({ recipe: side, portions: 1, kcal: side.kcalPerServing });
@@ -373,17 +408,18 @@ export function planSlot(
   return { slot, target: Math.round(target), dishes, kcal: dishes.reduce((n, d) => n + d.kcal, 0), free };
 }
 
-export function planDay(day: DayPlan, dailyKcal: number, dayIndex: number, filter: FoodFilter = {}): PlannedSlot[] {
-  return SLOTS.map((s) => planSlot(s.id, day[s.id], dailyKcal, dayIndex, filter, day.liberi?.includes(s.id) ?? false));
+export function planDay(day: DayPlan, dailyKcal: number, dayIndex: number, filter: FoodFilter = {}, month = currentMonth()): PlannedSlot[] {
+  return SLOTS.map((s) => planSlot(s.id, day[s.id], dailyKcal, dayIndex, filter, day.liberi?.includes(s.id) ?? false, month));
 }
 
-/** Other dishes for the same meal, closest in calories first. */
-export function alternatives(slotId: SlotId, current: string, excluded: string[] = [], filter: FoodFilter = {}): Recipe[] {
+/** Other dishes for the same meal: in season first, then closest in calories. */
+export function alternatives(slotId: SlotId, current: string, excluded: string[] = [], filter: FoodFilter = {}, month = currentMonth()): Recipe[] {
   const meal = SLOTS.find((s) => s.id === slotId)!.meal;
   const kcal = getRecipe(current)?.recipe.kcalPerServing ?? 0;
+  const off = (r: Recipe) => Number(outOfSeason(r, month).length > 0);
   return dietRecipes(meal, excluded, filter)
     .filter((r) => r.slug !== current)
-    .sort((a, b) => Math.abs((a.kcalPerServing ?? 0) - kcal) - Math.abs((b.kcalPerServing ?? 0) - kcal));
+    .sort((a, b) => off(a) - off(b) || Math.abs((a.kcalPerServing ?? 0) - kcal) - Math.abs((b.kcalPerServing ?? 0) - kcal));
 }
 
 /** For a free meal: the richer dishes first, then every everyday option. */
@@ -436,7 +472,7 @@ const UNIT_ALIASES: Record<string, string> = {
 export function shoppingList(plan: DietPlan, dailyKcal: number, pantryNames: string[] = [], filter: FoodFilter = {}): ShoppingItem[] {
   const map = new Map<string, ShoppingItem>();
   plan.days.forEach((day, d) => {
-    for (const s of planDay(day, dailyKcal, d, filter)) {
+    for (const s of planDay(day, dailyKcal, d, filter, plan.month)) {
       const add = (recipe: Recipe, portions: number) => {
         for (const ing of recipe.ingredients) {
           // "Ragù alla bolognese, 4 porzioni": buy what the ragù is made of.

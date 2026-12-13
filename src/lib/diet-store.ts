@@ -4,6 +4,7 @@ import { useSyncExternalStore } from "react";
 import { isAllergen } from "./allergens";
 import { ACTIVITIES, foodFilter, FREE_CHOICE, generatePlan, PACES, SLOTS, type DayPlan, type DietPlan, type DietProfile, type SlotId } from "./diet";
 import { getRecipe } from "./school/catalog";
+import { currentMonth } from "./seasonal";
 
 /** The user's diet (profile, weekly plan, ticked shopping items), kept in this browser. */
 const STORAGE_KEY = "menga-cook:diet:v1";
@@ -48,6 +49,12 @@ function isDay(d: unknown): d is DayPlan {
   );
 }
 
+/** Overridable clock, for tests. */
+let now = () => Date.now();
+export function setClock(fn: () => number) {
+  now = fn;
+}
+
 export function parseDiet(raw: string | null): DietState | null {
   if (!raw) return null;
   try {
@@ -56,10 +63,16 @@ export function parseDiet(raw: string | null): DietState | null {
     const plan = data.plan as Record<string, unknown> | undefined;
     const excluded = Array.isArray(plan?.excluded) ? plan.excluded.filter((s): s is string => typeof s === "string") : [];
     const days = Array.isArray(plan?.days) && plan.days.length === 7 && plan.days.every(isDay) ? (plan.days as DayPlan[]) : null;
+    // A plan from another month has the wrong fruit and vegetables: make the
+    // new month's one. The seed is the month, so every reload gives the same week.
+    const month = currentMonth(new Date(now()));
+    const fresh = !days || plan?.month !== month;
     return {
       profile: data.profile,
-      plan: days ? { days, excluded } : generatePlan(Date.now(), excluded, foodFilter(data.profile), data.profile.freeMeals ?? 1),
-      checked: Array.isArray(data.checked) ? data.checked.filter((s): s is string => typeof s === "string") : [],
+      plan: fresh
+        ? generatePlan(new Date(now()).getFullYear() * 100 + month, excluded, foodFilter(data.profile), data.profile.freeMeals ?? 1, month)
+        : { days, excluded, month },
+      checked: !fresh && Array.isArray(data.checked) ? data.checked.filter((s): s is string => typeof s === "string") : [],
       savedOn: typeof data.savedOn === "string" ? data.savedOn : "",
     };
   } catch {
@@ -152,7 +165,7 @@ export function excludeDish(slug: string) {
       for (const slot of SLOTS) if (out[slot.id] === slug) out[slot.id] = fresh.days[i][slot.id];
       return out;
     });
-    return { ...s, plan: { days, excluded } };
+    return { ...s, plan: { ...s.plan, days, excluded } };
   });
 }
 

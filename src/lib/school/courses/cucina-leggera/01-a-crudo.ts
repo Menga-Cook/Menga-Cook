@@ -1,5 +1,6 @@
 import type { Lesson } from "../../types";
 import { crudoExtra } from "./extra";
+import { crudoStagione } from "./stagione";
 
 export const aCrudo: Lesson = {
   slug: "colazioni-spuntini-e-insalate",
@@ -215,5 +216,6 @@ export const aCrudo: Lesson = {
       storage: "In frigo fino a 1 giorno; il cetriolo aggiungilo al momento.",
     },
     ...crudoExtra,
+    ...crudoStagione,
   ],
 };

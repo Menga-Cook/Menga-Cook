@@ -5,6 +5,7 @@ import { RecipeCard } from "@/components/school/recipe-card";
 import { allRecipes, getTechnique, TECHNIQUES, totalMinutes } from "@/lib/school/catalog";
 import type { TechniqueId } from "@/lib/school/types";
 import { ALLERGENS, recipeAllowed, type AllergenId } from "@/lib/allergens";
+import { currentMonth, outOfSeason } from "@/lib/seasonal";
 
 const TIME_LIMITS = [
   { label: "Tutti i tempi", max: Infinity },
@@ -32,12 +33,15 @@ export function RecipeBrowser() {
   const [time, setTime] = useState(0);
   const [kcal, setKcal] = useState(0);
   const [dietOnly, setDietOnly] = useState(false);
+  const [seasonOnly, setSeasonOnly] = useState(false);
+  const month = useMemo(() => currentMonth(), []);
   const [without, setWithout] = useState<AllergenId | "">("");
 
   const words = normalize(query).split(/\s+/).filter(Boolean);
   const shown = recipes.filter(({ recipe }) => {
     if (technique && recipe.technique !== technique) return false;
     if (dietOnly && !recipe.dietMeals?.length) return false;
+    if (seasonOnly && outOfSeason(recipe, month).length > 0) return false;
     if (without && !recipeAllowed(recipe, { allergies: [without] })) return false;
     if (totalMinutes(recipe) > TIME_LIMITS[time].max) return false;
     if (KCAL_LIMITS[kcal].max !== Infinity && (recipe.kcalPerServing ?? Infinity) > KCAL_LIMITS[kcal].max) return false;
@@ -67,6 +71,14 @@ export function RecipeBrowser() {
       <div className="-mx-5 flex gap-2 overflow-x-auto px-5 pb-1" role="group" aria-label="Tecnica">
         <button type="button" className={chip(dietOnly)} aria-pressed={dietOnly} onClick={() => setDietOnly(!dietOnly)}>
           🥗 Per la dieta
+        </button>
+        <button
+          type="button"
+          className={chip(seasonOnly)}
+          aria-pressed={seasonOnly}
+          onClick={() => setSeasonOnly(!seasonOnly)}
+        >
+          🍊 Di stagione
         </button>
         <button type="button" className={chip(technique === null)} aria-pressed={technique === null} onClick={() => setTechnique(null)}>
           Tutte
