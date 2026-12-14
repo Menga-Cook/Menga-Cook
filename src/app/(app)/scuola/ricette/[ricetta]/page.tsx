@@ -1,15 +1,39 @@
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { ClockIcon } from "@/components/icons";
 import { BackLink, BulletList, Card, Eyebrow } from "@/components/school/page-header";
 import { CookedButton, Ingredients, Steps } from "@/components/school/recipe-interactive";
+import { ShareRecipeButton } from "@/components/school/share-recipe";
 import { VideoEmbed, VideoSearchLink } from "@/components/school/video-embed";
 import { ALLERGENS, recipeAllergens } from "@/lib/allergens";
 import { allRecipes, formatMinutes, getRecipe, getTechnique } from "@/lib/school/catalog";
+import { recipeShareText } from "@/lib/school/share";
 
 export const dynamicParams = false;
 
 export function generateStaticParams() {
   return allRecipes().map((r) => ({ ricetta: r.recipe.slug }));
+}
+
+export async function generateMetadata({ params }: PageProps<"/scuola/ricette/[ricetta]">): Promise<Metadata> {
+  const { ricetta } = await params;
+  const found = getRecipe(ricetta);
+  if (!found) return {};
+  const { recipe, lesson } = found;
+  const video = recipe.video ?? lesson.video;
+  const title = `${recipe.title} · Menga Cook`;
+  // Preview card for WhatsApp/Telegram: the video thumbnail when there is one.
+  return {
+    title,
+    description: recipe.intro,
+    openGraph: {
+      title,
+      description: recipe.intro,
+      type: "article",
+      locale: "it_IT",
+      ...(video ? { images: [{ url: `https://i.ytimg.com/vi/${video.youtubeId}/hqdefault.jpg`, width: 480, height: 360 }] } : {}),
+    },
+  };
 }
 
 export default async function RicettaPage({ params }: PageProps<"/scuola/ricette/[ricetta]">) {
@@ -35,6 +59,8 @@ export default async function RicettaPage({ params }: PageProps<"/scuola/ricette
         <h1 className="font-display text-[30px] leading-tight font-bold">{recipe.title}</h1>
         <p className="mt-2 text-[15px] leading-relaxed text-muted">{recipe.intro}</p>
       </header>
+
+      <ShareRecipeButton title={recipe.title} text={recipeShareText(recipe, lesson)} />
 
       <dl className="grid grid-cols-2 gap-2">
         {facts.map((f) => (
