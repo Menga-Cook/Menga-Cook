@@ -36,16 +36,16 @@ export const ALLERGENS: { id: AllergenId; label: string; words: string[] }[] = [
   {
     id: "pesce",
     label: "Pesce",
-    words: ["pesce", "salmone", "merluzzo", "branzino", "tonno", "orata", "acciughe", "alici", "trota", "nasello", "sgombro", "pesce spada"],
+    words: ["pesce", "salmone", "merluzzo", "branzino", "tonno", "orata", "acciughe", "alici", "trota", "nasello", "sgombro", "pesce spada", "sarde", "sardine", "spigola", "sogliola", "rombo", "ricciola", "palamita", "baccalà", "stoccafisso", "cernia", "dentice"],
   },
-  { id: "crostacei", label: "Crostacei e molluschi", words: ["gamberi", "gamberetti", "scampi", "cozze", "vongole", "calamari", "seppie", "polpo"] },
+  { id: "crostacei", label: "Crostacei e molluschi", words: ["gamberi", "gamberetti", "scampi", "cozze", "vongole", "calamari", "seppie", "polpo", "gamberoni", "mazzancolle", "astice", "canocchie", "totani", "moscardini", "capesante"] },
   { id: "soia", label: "Soia", words: ["soia", "tofu", "edamame"] },
   { id: "sesamo", label: "Sesamo", words: ["sesamo", "tahina"] },
   { id: "sedano", label: "Sedano", words: ["sedano"] },
   {
     id: "carne",
     label: "Niente carne (vegetariano)",
-    words: ["pollo", "tacchino", "manzo", "maiale", "vitello", "bresaola", "prosciutto", "pancetta", "guanciale", "salsiccia", "carne", "fesa", "bocconcini di", "macinato"],
+    words: ["pollo", "tacchino", "manzo", "maiale", "vitello", "bresaola", "prosciutto", "pancetta", "guanciale", "salsiccia", "carne", "fesa", "bocconcini di", "macinato", "agnello", "coniglio", "costine", "costolette", "bistecca", "hamburger"],
   },
 ];
 

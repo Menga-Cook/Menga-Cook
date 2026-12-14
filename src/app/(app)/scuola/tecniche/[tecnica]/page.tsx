@@ -17,7 +17,7 @@ export default async function TecnicaPage({ params }: PageProps<"/scuola/tecnich
   if (!technique) notFound();
   const lessons = lessonsByTechnique(technique.id).filter(({ course }) => !course.collection);
   const all = recipesByTechnique(technique.id);
-  const isCore = (r: (typeof all)[number]) => !r.course.collection && !r.recipe.optional;
+  const isCore = (r: (typeof all)[number]) => (!r.course.collection || !!r.course.guide) && !r.recipe.optional;
   const recipes = all.filter(isCore);
   const extra = all.filter((r) => !isCore(r));
 

@@ -20,7 +20,8 @@ export type TechniqueId =
   | "impasti"
   | "vapore-cartoccio"
   | "a-crudo"
-  | "pasticceria";
+  | "pasticceria"
+  | "griglia";
 
 export type Technique = {
   id: TechniqueId;
@@ -91,9 +92,22 @@ export type Recipe = {
   sources?: Source[];
 };
 
+/** One entry of a guide: a cut of meat, a kind of fish… */
+export type GuideItem = {
+  name: string;
+  /** What it is and where it comes from. */
+  what: string;
+  /** How to cook it best. */
+  cook: string;
+};
+
 export type Lesson = {
   slug: string;
   technique: TechniqueId;
+  /** Groups lessons on the course page of a guide (e.g. "Tagli", "Barbecue"). */
+  section?: string;
+  /** Reference list shown in the lesson, e.g. the cuts of beef. */
+  guide?: { title: string; items: GuideItem[]; /** Label before each "cook" line; default "Come cuocerlo". */ cookLabel?: string };
   title: string;
   /** Short summary for the course index. */
   summary: string;
@@ -114,6 +128,8 @@ export type Course = {
   level: "base" | "intermedio" | "avanzato";
   /** A themed collection of optional recipes (e.g. light cooking), not a course to follow. */
   collection?: boolean;
+  /** An ingredient guide (meat, fish): lessons by cut or kind, recipes with any technique. */
+  guide?: "carne" | "pesce";
   lessons: Lesson[];
   sources: Source[];
 };
