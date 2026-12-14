@@ -23,8 +23,10 @@ describe("school catalog", () => {
   });
 
   it("describes every recipe completely, so it works without a video", () => {
-    for (const { recipe, lesson } of allRecipes()) {
-      expect(recipe.technique, recipe.slug).toBe(lesson.technique);
+    for (const { recipe, lesson, course } of allRecipes()) {
+      // Meat and fish guides group recipes by cut or kind, so their techniques vary.
+      if (!course.guide) expect(recipe.technique, recipe.slug).toBe(lesson.technique);
+      expect(recipe.equipment.length, `${recipe.slug} lists its tools`).toBeGreaterThan(0);
       expect(recipe.ingredients.length, recipe.slug).toBeGreaterThanOrEqual(2);
       expect(recipe.steps.length, recipe.slug).toBeGreaterThanOrEqual(4);
       expect(recipe.whatYouLearn.length, recipe.slug).toBeGreaterThan(0);
@@ -51,6 +53,21 @@ describe("school catalog", () => {
       ...allRecipes().map((r) => r.recipe.video),
     ].filter((v) => v !== undefined);
     for (const v of videos) expect(v.youtubeId).toMatch(/^[A-Za-z0-9_-]{11}$/);
+  });
+
+  it("has meat (cuts + barbecue) and fish guides apart from courses and collections", async () => {
+    const { guides, collections, mainCourses } = await import("./catalog");
+    expect(guides().map((c) => c.slug)).toEqual(["carne", "pesce"]);
+    expect(collections().some((c) => c.guide)).toBe(false);
+    expect(mainCourses().some((c) => c.guide)).toBe(false);
+    const carne = guides()[0];
+    expect(carne.lessons.filter((l) => l.section === "Barbecue").length).toBeGreaterThanOrEqual(2);
+    for (const c of guides()) {
+      for (const l of c.lessons) {
+        expect(l.section, l.slug).toBeTruthy();
+        expect(l.guide?.items.length ?? 0, l.slug).toBeGreaterThan(2);
+      }
+    }
   });
 
   it("finds recipes by slug and technique", () => {

@@ -78,7 +78,7 @@ describe("inPantry", () => {
 
 describe("suggestWithFallback", () => {
   it("falls back to the word that finds recipes", () => {
-    const { used, suggestions } = suggestWithFallback("Cosce di pollo");
+    const { used, suggestions } = suggestWithFallback("Fusi di pollo");
     expect(used).toBe("pollo");
     expect(suggestions.length).toBeGreaterThan(0);
   });

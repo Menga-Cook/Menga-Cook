@@ -1,7 +1,9 @@
 import Link from "next/link";
 import { ChefHatIcon, ChevronIcon } from "@/components/icons";
 import { Eyebrow } from "@/components/school/page-header";
-import { collections, coreRecipes, mainCourses, recipesByTechnique, TECHNIQUES } from "@/lib/school/catalog";
+import { collections, coreRecipes, guides, mainCourses, recipesByTechnique, TECHNIQUES } from "@/lib/school/catalog";
+
+const GUIDE_EMOJI = { carne: "🥩", pesce: "🐟" } as const;
 
 const LEVEL_STYLE = {
   base: "bg-basil text-ground",
@@ -52,6 +54,32 @@ export default function ScuolaPage() {
         <p className="text-sm text-muted">Segui i corsi in ordine: base, intermedio, avanzato. Ogni corso usa quello che hai imparato nel precedente.</p>
       </section>
 
+      <section aria-labelledby="carne-pesce" className="flex flex-col gap-3">
+        <h2 id="carne-pesce" className="font-display text-xl font-bold">
+          Carne e pesce
+        </h2>
+        <p className="-mt-1 text-sm text-muted">Conosci i tagli e i tipi, poi scegli la cottura giusta. Per la carne c&apos;è anche il barbecue.</p>
+        <ul className="grid grid-cols-2 gap-2.5">
+          {guides().map((c) => (
+            <li key={c.slug}>
+              <Link
+                href={`/scuola/${c.slug}`}
+                className="flex h-full flex-col gap-1 rounded-2xl bg-gradient-to-br from-brand to-brand-light px-4 py-4 text-white"
+              >
+                <span aria-hidden="true" className="text-3xl leading-none">
+                  {c.guide ? GUIDE_EMOJI[c.guide] : null}
+                </span>
+                <span className="font-display text-xl leading-tight">{c.title}</span>
+                <span className="text-xs leading-snug opacity-90">{c.subtitle}</span>
+                <span className="mt-auto pt-1 text-xs font-bold">
+                  {c.lessons.length} lezioni · {c.lessons.reduce((n, l) => n + l.recipes.length, 0)} ricette
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </section>
+
       <section aria-labelledby="facoltative" className="flex flex-col gap-3">
         <h2 id="facoltative" className="font-display text-xl font-bold">
           Ricette facoltative
@@ -83,7 +111,7 @@ export default function ScuolaPage() {
         </h2>
         <ul className="grid grid-cols-2 gap-2.5">
           {TECHNIQUES.map((t) => {
-            const count = recipesByTechnique(t.id).filter((r) => !r.course.collection && !r.recipe.optional).length;
+            const count = recipesByTechnique(t.id).filter((r) => (!r.course.collection || r.course.guide) && !r.recipe.optional).length;
             if (count === 0) return null;
             return (
               <li key={t.id}>

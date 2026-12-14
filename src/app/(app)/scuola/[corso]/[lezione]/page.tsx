@@ -28,20 +28,39 @@ export default async function LezionePage({ params }: PageProps<"/scuola/[corso]
       <BackLink href={`/scuola/${course.slug}`} label={course.title} />
       <header>
         <Eyebrow>
-          {course.collection ? "Raccolta" : `Lezione ${index + 1} di ${course.lessons.length}`} · {technique?.name}
+          {course.guide
+            ? `${course.title} · ${lesson.section ?? "Lezione"}`
+            : `${course.collection ? "Raccolta" : `Lezione ${index + 1} di ${course.lessons.length}`} · ${technique?.name}`}
         </Eyebrow>
         <h1 className="font-display text-[30px] leading-tight font-bold">{lesson.title}</h1>
         <p className="mt-1 text-[15px] leading-relaxed text-muted">{lesson.summary}</p>
       </header>
 
       <Card className="flex flex-col gap-3">
-        <h2 className="font-display text-xl font-bold">La tecnica</h2>
+        <h2 className="font-display text-xl font-bold">{course.guide ? "Cosa sapere" : "La tecnica"}</h2>
         {lesson.theory.map((p) => (
           <p key={p} className="text-[15px] leading-relaxed">
             {p}
           </p>
         ))}
       </Card>
+
+      {lesson.guide && (
+        <Card className="flex flex-col gap-3">
+          <h2 className="font-display text-xl font-bold">{lesson.guide.title}</h2>
+          <dl className="flex flex-col divide-y divide-line">
+            {lesson.guide.items.map((item) => (
+              <div key={item.name} className="py-2.5 first:pt-0 last:pb-0">
+                <dt className="text-[16px] font-extrabold">{item.name}</dt>
+                <dd className="text-[15px] leading-relaxed">{item.what}</dd>
+                <dd className="mt-0.5 text-sm leading-relaxed text-basil">
+                  <strong>{lesson.guide?.cookLabel ?? "Come cuocerlo"}:</strong> {item.cook}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        </Card>
+      )}
 
       {lesson.video && <VideoEmbed video={lesson.video} />}
 
@@ -86,7 +105,7 @@ export default async function LezionePage({ params }: PageProps<"/scuola/[corso]
           className="flex items-center gap-3 rounded-2xl bg-basil px-4 py-3 text-ground"
         >
           <span className="flex-1">
-            <span className="block text-xs opacity-85">Prossima lezione</span>
+            <span className="block text-xs opacity-85">{next.section && next.section !== lesson.section ? next.section : "Prossima lezione"}</span>
             <span className="block font-display text-[17px]">{next.title}</span>
           </span>
           <ArrowIcon size={18} />

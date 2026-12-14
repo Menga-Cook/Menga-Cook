@@ -86,9 +86,16 @@ export default async function RicettaPage({ params }: PageProps<"/scuola/ricette
         <Ingredients items={recipe.ingredients} servings={recipe.servings} />
       </Card>
 
-      <Card className="flex flex-col gap-2">
-        <h2 className="font-display text-xl font-bold">Attrezzatura</h2>
-        <p className="text-[15px] leading-relaxed">{recipe.equipment.join(" · ")}</p>
+      <Card className="flex flex-col gap-3">
+        <h2 className="font-display text-xl font-bold">Utensili</h2>
+        <p className="-mt-2 text-sm text-muted">Preparali prima di iniziare.</p>
+        <ul className="flex flex-wrap gap-2">
+          {recipe.equipment.map((tool) => (
+            <li key={tool} className="rounded-full border border-line bg-ground px-3 py-1 text-sm font-bold">
+              {tool}
+            </li>
+          ))}
+        </ul>
       </Card>
 
       <section className="flex flex-col gap-3" aria-labelledby="procedimento">

@@ -1,19 +1,27 @@
 import { avanzato } from "./courses/avanzato";
+import { carne } from "./courses/carne";
+import { pesce } from "./courses/pesce";
 import { cucinaLeggera } from "./courses/cucina-leggera";
 import { intermedio } from "./courses/intermedio";
 import { fondamenti } from "./courses/fondamenti";
 import type { Course, Lesson, Recipe, Technique, TechniqueId } from "./types";
 
 /** Add new courses here. Order is the order shown in the school. */
-export const COURSES: Course[] = [fondamenti, intermedio, avanzato, cucinaLeggera];
+export const COURSES: Course[] = [fondamenti, intermedio, avanzato, cucinaLeggera, carne, pesce];
 
 /** Courses to follow in order; collections of optional recipes are listed apart. */
 export function mainCourses(): Course[] {
   return COURSES.filter((c) => !c.collection);
 }
 
+/** Themed collections of optional recipes (not the meat and fish guides). */
 export function collections(): Course[] {
-  return COURSES.filter((c) => c.collection);
+  return COURSES.filter((c) => c.collection && !c.guide);
+}
+
+/** Ingredient guides: meat by cut (with barbecue), fish by kind. */
+export function guides(): Course[] {
+  return COURSES.filter((c) => c.guide);
 }
 
 /** Core recipes of a lesson (what the course asks you to cook). */
@@ -45,6 +53,7 @@ export const TECHNIQUES: Technique[] = [
   { id: "vapore-cartoccio", name: "Vapore e cartoccio", short: "Cotture leggere" },
   { id: "a-crudo", name: "A crudo", short: "Yogurt, insalate, creme" },
   { id: "pasticceria", name: "Pasticceria", short: "Creme, cotture dolci, dessert" },
+  { id: "griglia", name: "Griglia e barbecue", short: "Brace diretta, indiretta, affumicatura" },
 ];
 
 export type RecipeRef = { recipe: Recipe; lesson: Lesson; course: Course };
